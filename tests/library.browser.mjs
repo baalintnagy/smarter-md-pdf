@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { readFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { SAMPLE } from '../src/sample.js';
 import { server } from '../scripts/serve.mjs';
 const { chromium } = await import(
     process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright'
@@ -233,10 +234,9 @@ try {
     await saved(page);
     await ready(page);
     assert.equal(await page.locator('#filename').textContent(), 'example.md');
-    assert.ok(
-        (await page.locator('#markdown').inputValue()).includes(
-            'From a rough note to a finished page',
-        ),
+    assert.equal(
+        await page.locator('#markdown').inputValue(),
+        SAMPLE,
         'Deleting active file does not overwrite the fallback document',
     );
     await page.reload();
