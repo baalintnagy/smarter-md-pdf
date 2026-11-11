@@ -30,6 +30,25 @@ try {
     assert.equal(await samplePreview.locator('#pages .katex-display').count(), 7);
     assert.equal(await samplePreview.locator('#pages .asciimath-source .katex').count(), 4);
     assert.equal(await samplePreview.locator('#pages .render-error').count(), 0);
+    const printedPages = await samplePreview.locator('#pages').innerHTML();
+    await page.locator('#preview-html').click();
+    await page.waitForFunction(() =>
+        document.getElementById('status').textContent.startsWith('HTML preview ·'),
+    );
+    assert.equal(await page.locator('#preview-html').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#preview-print').getAttribute('aria-pressed'), 'false');
+    assert.equal(await samplePreview.locator('#html-preview .mermaid-diagram').count(), 4);
+    assert.equal(await samplePreview.locator('#html-preview .katex-display').count(), 7);
+    assert.equal(await samplePreview.locator('#html-preview .asciimath-source .katex').count(), 4);
+    assert.equal(await samplePreview.locator('#html-preview .render-error').count(), 0);
+    for (const image of await samplePreview.locator('#html-preview .mermaid-diagram').all()) {
+        await image.evaluate((node) => node.decode());
+        assert.ok(await image.evaluate((node) => node.naturalWidth > 0));
+    }
+    assert.equal(await samplePreview.locator('#pages').innerHTML(), printedPages);
+    await page.locator('#preview-print').click();
+    await page.waitForFunction(() => !document.getElementById('print').disabled);
+    assert.equal(await page.locator('#preview-print').getAttribute('aria-pressed'), 'true');
     for (const diagram of await samplePreview.locator('#pages .mermaid-diagram').all()) {
         assert.ok(await diagram.evaluate((node) => node.naturalWidth > 0));
     }

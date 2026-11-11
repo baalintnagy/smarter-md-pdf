@@ -12,6 +12,14 @@ export function initializePreviewFrame(frame) {
     base.textContent = DOCUMENT_CSS;
     document.head.append(base);
     installMathStyles(document);
+    const htmlStyle = document.createElement('style');
+    htmlStyle.textContent = `
+        #html-preview { padding:24px; min-height:100vh; }
+        html[data-preview-mode="html"] #pages { display:none; }
+        html[data-preview-mode="print"] #html-preview { display:none; }
+    `;
+    document.head.append(htmlStyle);
+    document.documentElement.dataset.previewMode = 'print';
     for (const id of ['custom-style', 'print-style']) {
         const style = document.createElement('style');
         style.id = id;
@@ -25,7 +33,33 @@ export function initializePreviewFrame(frame) {
     const root = document.createElement('div');
     root.id = 'pages';
     document.body.append(root);
+    const html = document.createElement('main');
+    html.id = 'html-preview';
+    html.className = 'document';
+    document.body.append(html);
     return document;
+}
+
+/** Inherit application colors without overriding the document's custom CSS. */
+export function updatePreviewTheme(frame) {
+    const doc = frame.contentDocument;
+    const style = getComputedStyle(frame.ownerDocument.documentElement);
+    doc.documentElement.style.backgroundColor = style.getPropertyValue('--canvas');
+    const html = doc.getElementById('html-preview');
+    for (const [name, source] of Object.entries({
+        ink: 'text',
+        heading: 'text',
+        accent: 'accent',
+        tint: 'surface',
+        border: 'border',
+    })) {
+        doc.body.style.setProperty(`--doc-${name}`, style.getPropertyValue(`--${source}`));
+    }
+    // Keep inherited HTML colors out of the print document.
+    if (doc.documentElement.dataset.previewMode !== 'html') {
+        doc.body.removeAttribute('style');
+    }
+    html.style.colorScheme = frame.ownerDocument.documentElement.dataset.theme;
 }
 
 export function updatePreviewZoom(frame, pages, mode, syncPreviewZoom) {

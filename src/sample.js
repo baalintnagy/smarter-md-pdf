@@ -1,64 +1,57 @@
 // Original MD-PDF getting-started document.
 // Historical StackEdit attribution is retained under public/licenses/.
-export const SAMPLE = `# From a rough note to a finished page
+export const SAMPLE = `# Markdown example
 
-A useful document starts with an idea. **MD-PDF** gives you a place to shape it,
-check the layout, and turn it into a PDF you can share.
+This document demonstrates text formatting, tables, code, equations, and diagrams.
+Edit it in **Visual** or **Markdown** mode.
 
-This file is a small practice space. Change a heading, add a row to the table, or
-try another document style and watch the print preview respond.
+Use **HTML preview** while editing. Use **Print preview** to check page breaks,
+margins, and scaling before exporting a PDF.
 
-## Find your writing rhythm
+## Text formatting
 
-Use **Visual** mode to format text as you write. Switch to **Markdown** when you
-want to work directly with headings, links, lists, and code fences.
-
-A little formatting goes a long way: **bold** draws attention, *italics* add
-emphasis, and ~~crossed-out text~~ records an idea you have moved past.
-Use inline code such as \`meeting-notes.md\` for filenames and short commands.
-Add a link when readers need a reference, such as the
+Markdown supports **bold**, *italic*, and ~~strikethrough~~ text, plus inline code
+such as \`meeting-notes.md\`. Links work too:
 [MD-PDF project](https://github.com/baalintnagy/smarter-md-pdf).
 
-> Give each section one job. A clear heading and a few precise sentences are
-> often enough to help the next reader find their way.
+> This is a blockquote. It can contain several paragraphs, lists, or other formatting.
 
-### A quick checklist
+### Task list
 
-- [x] Give the document a clear title.
-- [x] Group related ideas under headings.
-- [ ] Replace this example with something of your own.
-- [ ] Check the preview before printing.
+- [x] Import measurements.
+- [x] Check missing values.
+- [ ] Review the results.
+- [ ] Export the report.
 
-### A short plan
+### Numbered list
 
-1. Capture the main point while it is fresh.
-2. Add the details that support it.
-3. Read the result as someone seeing it for the first time.
+1. Open the Markdown file and its images.
+2. Select a document style or edit the CSS.
+3. Check Print preview, then choose **Print / Save PDF**.
 
-## Keep the details together
+## Tables and code
 
-Tables work well for compact comparisons. In Visual mode, use **Table** to insert
-one, then click a cell to find row, column, and alignment controls.
+In Visual mode, use **Table** to insert a table. Click a cell to access row,
+column, and alignment controls.
 
-| Stage | What to do | Ready when |
-| :--- | :--- | :--- |
-| Draft | Collect the facts | The main idea is clear |
-| Edit | Tighten the wording | Every section earns its place |
-| Share | Review the PDF | The pages are easy to read |
+| Sensor | Samples | Mean temperature (°C) |
+| :--- | ---: | ---: |
+| North | 120 | 18.4 |
+| South | 118 | 21.7 |
+| West | 120 | 19.2 |
 
 Code fences preserve spacing and add syntax highlighting for supported languages:
 
 \`\`\`javascript
-const sections = ['Draft', 'Edit', 'Share'];
-const checklist = sections.map((section) => ({
-    title: section,
-    complete: false,
-}));
+const temperatures = [18.4, 21.7, 19.2];
+const total = temperatures.reduce((sum, value) => sum + value, 0);
+const mean = total / temperatures.length;
+console.log(mean.toFixed(1)); // 19.8
 \`\`\`
 
-## Write formulas with KaTeX
+## LaTeX equations
 
-Write LaTeX-style math in Markdown mode; KaTeX typesets it in the print preview.
+Write LaTeX-style math in Markdown mode; KaTeX renders it in both previews.
 Use single dollar signs for inline expressions and double dollar signs on their
 own lines for display equations. Inline code keeps syntax literal: \`$x^2$\`.
 
@@ -112,7 +105,7 @@ x & \\text{if } x \\ge 0, \\\\
 \\end{cases}
 $$
 
-## Try AsciiMath for simpler input
+## AsciiMath equations
 
 AsciiMath offers a compact alternative to LaTeX. Wrap inline expressions in
 \`@{…}\`: the length of a right triangle's hypotenuse is @{sqrt(x^2 + y^2)}.
@@ -130,17 +123,17 @@ Subscripts, superscripts, sums, and Greek letters work too:
 sum_(n=1)^oo 1/n^2 = pi^2/6
 \`\`\`
 
-AsciiMath is converted to LaTeX and typeset with KaTeX in the print preview.
+AsciiMath is rendered with KaTeX in both previews.
 Keep ordinary code in backticks, such as \`@{sqrt(x)}\`, to show the source literally.
 
-## Explain a process with Mermaid
+## Mermaid diagrams
 
 In Markdown mode, put diagram source inside a fenced code block labeled
-\`mermaid\`. The print preview draws the diagram; the editor keeps its source editable.
+\`mermaid\`. Both previews render the diagram; the editor keeps its source editable.
 
-### Flowchart: make a decision
+### Flowchart
 
-Shapes and labeled branches help explain a review workflow:
+This flowchart uses different shapes and labeled branches:
 
 \`\`\`mermaid
 flowchart LR
@@ -151,7 +144,7 @@ flowchart LR
     D --> E([Done])
 \`\`\`
 
-### Sequence diagram: follow a conversation
+### Sequence diagram
 
 Participants exchange messages in order. An alternative block shows two outcomes:
 
@@ -171,7 +164,7 @@ sequenceDiagram
 
 <div class="page-break"></div>
 
-### State diagram: track a document
+### State diagram
 
 States describe where a document is now and which transitions are possible:
 
@@ -185,7 +178,7 @@ stateDiagram-v2
     Archived --> [*]
 \`\`\`
 
-### Class diagram: describe a small model
+### Class diagram
 
 Show the relationship between a folder and the documents it contains:
 
@@ -203,18 +196,19 @@ classDiagram
     Folder "1" o-- "0..*" Document : contains
 \`\`\`
 
-## Bring in an image
+## Images
 
 In Visual mode, paste or drop a raster image, or use the image control. Imported
 images are kept in the browser library or your selected disk folder. For an existing Markdown file,
 open its matching image files too so relative image references can be resolved.
 SVG uploads are not supported.
 
-## Make the page your own
+## CSS and page layout
 
 Choose a **Document style** for a starting point, then edit the CSS to adjust
 fonts, colors, spacing, and borders. **Import CSS** loads a stylesheet from disk.
-The interface theme and the printed document style are independent.
+HTML preview uses the interface theme unless your CSS overrides it. Print preview
+uses the document style. Dark presets include Midnight, Charcoal, and Ember.
 
 Set the paper size, orientation, and margins before your final review. Smart
 pagination tries to keep headings with their content and split longer tables
@@ -226,7 +220,7 @@ Edit the limits to use a custom range. If a diagram, image, or other indivisible
 block still cannot fit, adjust its size, the CSS, or the paper settings; the app
 reports the overflow and disables its print button until the layout fits.
 
-## Keep your work and share a copy
+## Saving and export
 
 Open the document library to create documents and nested folders. Select an item
 to rename, duplicate, move, or delete it. Deleting a folder also removes its
@@ -260,8 +254,4 @@ There is no account, cloud synchronization, or publishing service. The library i
 specific to this browser and site; disk folders can be reopened wherever you have access.
 Remote images or resources referenced by your CSS can still make network requests.
 
----
-
-Ready for a fresh page? Create a document in the library, or select this text and
-start writing. Your next report, handout, or set of notes can begin right here.
 `;

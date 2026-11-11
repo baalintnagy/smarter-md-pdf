@@ -1,4 +1,4 @@
-const template = (id, name, font, ink, heading, accent, tint, border) => ({
+const template = (id, name, font, ink, heading, accent, tint, border, background) => ({
     id,
     name,
     css: `/* ${name} — customize any document rule below. */
@@ -16,7 +16,7 @@ const template = (id, name, font, ink, heading, accent, tint, border) => ({
   text-align: left;
 }
 
-/* Manual break: <div class="page-break"></div> */`,
+${background ? `.sheet, #html-preview { background: ${background}; }\n\n` : ''}/* Manual break: <div class="page-break"></div> */`,
 });
 export const CSS_TEMPLATES = Object.freeze([
     template(
@@ -78,6 +78,39 @@ export const CSS_TEMPLATES = Object.freeze([
         '#975b40',
         '#faf3ed',
         '#e4d4c8',
+    ),
+    template(
+        'midnight',
+        'Midnight · dark blue sans',
+        "'Segoe UI', Arial, sans-serif",
+        '#d5deeb',
+        '#edf3ff',
+        '#9ab7e5',
+        '#1c2a40',
+        '#3c4e68',
+        '#121c2b',
+    ),
+    template(
+        'charcoal',
+        'Charcoal · dark neutral mono',
+        "Consolas, 'Liberation Mono', monospace",
+        '#dedede',
+        '#fafafa',
+        '#b7c9ba',
+        '#2b2e2c',
+        '#4b514d',
+        '#1c1e1d',
+    ),
+    template(
+        'ember',
+        'Ember · dark warm serif',
+        'Cambria, Georgia, serif',
+        '#ebdacb',
+        '#fff0de',
+        '#edb18b',
+        '#392c28',
+        '#665047',
+        '#241c19',
     ),
 ]);
 export const DEFAULT_TEMPLATE = CSS_TEMPLATES[0];

@@ -511,6 +511,15 @@ input[role='switch'] {
     font-weight: 600;
     margin-right: 9px;
 }
+.preview-toolbar > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+.preview-toolbar .editor-modes {
+    margin: 0;
+}
 .preview-toolbar label {
     display: flex;
     align-items: center;

@@ -3,7 +3,7 @@ import { renderPrintExtensions } from './print-extensions.js';
 import { PRESETS, validateSettings } from './settings.js';
 import { MarkdownRenderer } from './markdown.js';
 import { Paginator } from './paginator.js';
-import { initializePreviewFrame, updatePreviewZoom } from './preview-frame.js';
+import { initializePreviewFrame, updatePreviewZoom, updatePreviewTheme } from './preview-frame.js';
 import { waitForImages } from './preview-images.js';
 import { initializeTheme } from './theme.js';
 import { resolveEditorImage } from './image-assets.js';
@@ -32,12 +32,12 @@ let rerender = false;
 let importing = false;
 let documentLibrary;
 let syncPreviewZoom;
+let previewMode = 'print';
+const previewZoom = { print: 'fit-height', html: '1' };
 
 initializeTheme($('theme'), () => {
     if (previewDocument) {
-        previewDocument.documentElement.style.backgroundColor = getComputedStyle(
-            document.documentElement,
-        ).getPropertyValue('--canvas');
+        updatePreviewTheme(frame);
     }
 });
 
@@ -65,7 +65,7 @@ function schedule() {
     documentLibrary?.changed();
     revision++;
     $('print').disabled = true;
-    status('Updating pages…');
+    status(previewMode === 'html' ? 'Updating HTML…' : 'Updating pages…');
     clearTimeout(timer);
     timer = setTimeout(render, 220);
 }
@@ -81,9 +81,40 @@ async function render() {
     const version = revision;
     $('print').disabled = true;
     try {
-        const options = settings();
         const doc = previewDocument;
+        const mode = previewMode;
+        doc.documentElement.dataset.previewMode = mode;
+        updatePreviewTheme(frame);
         doc.getElementById('custom-style').textContent = $('css').value;
+        if (mode === 'html') {
+            const { fragment, missingImages } = renderer.render(
+                $('markdown').value,
+                doc,
+                documentLibrary?.imageAssets() || library.assets,
+            );
+            const html = doc.getElementById('html-preview');
+            html.replaceChildren(fragment);
+            updateZoom();
+            const warnings = await renderPrintExtensions(html);
+            if (version !== revision) {
+                return;
+            }
+            if (missingImages) {
+                warnings.push(`${missingImages} image(s) unavailable.`);
+            }
+            $('page-count').textContent = 'HTML';
+            $('word-count').textContent =
+                `${$('markdown').value.trim().split(/\s+/).filter(Boolean).length} words`;
+            activeDocument.source = $('markdown').value;
+            status(
+                warnings.length
+                    ? warnings.join(' ')
+                    : 'HTML preview · Switch to Print preview to calculate pages and print.',
+                warnings.length > 0,
+            );
+            return;
+        }
+        const options = settings();
         doc.getElementById('print-style').textContent =
             `@page { size:${options.width}mm ${options.height}mm; margin:0; }`;
         const { fragment, missingImages } = renderer.render(
@@ -148,7 +179,36 @@ async function render() {
 }
 
 function updateZoom() {
+    if (previewMode === 'html') {
+        if (!previewDocument) {
+            return;
+        }
+        const scale = Math.min(3, Math.max(0.05, Number($('zoom').value) || 1));
+        previewDocument.getElementById('html-preview').style.zoom = scale;
+        syncPreviewZoom?.(scale);
+        return;
+    }
     updatePreviewZoom(frame, pages, $('zoom').value, syncPreviewZoom);
+}
+
+for (const mode of ['print', 'html']) {
+    $(`preview-${mode}`).addEventListener('click', () => {
+        if (previewMode === mode) {
+            return;
+        }
+        previewZoom[previewMode] = $('zoom').value;
+        previewMode = mode;
+        $('zoom').value = previewZoom[mode];
+        for (const name of ['print', 'html']) {
+            $(`preview-${name}`).setAttribute('aria-pressed', String(name === mode));
+        }
+        if (mode === 'html') {
+            updateZoom();
+        } else {
+            syncPreviewZoom?.(Number(previewZoom.print) || 1);
+        }
+        schedule();
+    });
 }
 
 frame.addEventListener('load', () => {

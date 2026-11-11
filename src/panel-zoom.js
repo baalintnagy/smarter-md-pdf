@@ -87,7 +87,13 @@ export function initializePanelZoom(updatePreview) {
     }
     document.querySelector('.preview-toolbar').after(slider.root);
     return (scale) => {
+        const html =
+            document.getElementById('preview-html').getAttribute('aria-pressed') === 'true';
+        slider.root
+            .querySelector('input')
+            .setAttribute('aria-label', html ? 'HTML preview zoom' : 'Print preview zoom');
         for (const [mode, button] of fitButtons) {
+            button.hidden = html;
             button.setAttribute('aria-pressed', String(select.value === mode));
         }
         slider.setValue(scale * 100);

@@ -78,6 +78,93 @@ try {
     await page.goto(`http://127.0.0.1:${process.env.PORT || 4173}${process.env.SITE_BASE || ''}/`);
     await page.locator('#visual-editor[data-state=ready]').waitFor();
     await ready();
+    const originalCSS = await page.locator('#css').inputValue();
+    const originalTemplate = await page.locator('#css-template').inputValue();
+    const originalSource = await page.locator('#markdown').inputValue();
+    const originalPages = await preview.locator('#pages').innerHTML();
+    await page.locator('#preview-html').click();
+    await page.locator('#mode-markdown').click();
+    await page.locator('#markdown').fill('# Fast HTML\n\nEditing without pagination.');
+    await page.locator('#css').fill('');
+    await page.waitForFunction(() => {
+        const doc = document.getElementById('preview').contentDocument;
+        return (
+            doc.getElementById('html-preview').textContent.includes('Fast HTML') &&
+            doc.getElementById('custom-style').textContent === ''
+        );
+    });
+    assert.equal(await preview.locator('#pages').isVisible(), false);
+    assert.equal(await preview.locator('#pages').innerHTML(), originalPages);
+    assert.equal(await page.locator('#print').isDisabled(), true);
+    assert.equal(await page.getByRole('button', { name: 'Fit horizontally' }).isVisible(), false);
+    assert.equal(await page.getByRole('button', { name: 'Fit vertically' }).isVisible(), false);
+    await page.getByRole('slider', { name: 'HTML preview zoom' }).fill('800');
+    const htmlScale = await preview
+        .locator('#html-preview')
+        .evaluate((node) => Number(getComputedStyle(node).zoom));
+    assert.ok(htmlScale > 1);
+    assert.equal(await preview.locator('#pages').innerHTML(), originalPages);
+    for (const [id, background] of [
+        ['midnight', 'rgb(18, 28, 43)'],
+        ['charcoal', 'rgb(28, 30, 29)'],
+        ['ember', 'rgb(36, 28, 25)'],
+    ]) {
+        await page.locator('#css-template').selectOption(id);
+        await page.waitForFunction(
+            (color) =>
+                getComputedStyle(
+                    document
+                        .getElementById('preview')
+                        .contentDocument.getElementById('html-preview'),
+                ).backgroundColor === color,
+            background,
+        );
+    }
+    await page.locator('#css').fill('');
+    await page.waitForFunction(
+        () =>
+            document.getElementById('preview').contentDocument.getElementById('custom-style')
+                .textContent === '',
+    );
+    const htmlColor = () =>
+        preview.locator('#html-preview').evaluate((node) => getComputedStyle(node).color);
+    assert.equal(
+        await htmlColor(),
+        await page.locator('body').evaluate((node) => getComputedStyle(node).color),
+    );
+    await page.locator('#theme').click();
+    await page.waitForFunction(() => {
+        const html = document
+            .getElementById('preview')
+            .contentDocument.getElementById('html-preview');
+        return getComputedStyle(html).color === getComputedStyle(document.body).color;
+    });
+    assert.equal(
+        await htmlColor(),
+        await page.locator('body').evaluate((node) => getComputedStyle(node).color),
+    );
+    await page.locator('#theme').click();
+    await page.locator('#css').fill('.document { color: rgb(123, 45, 67); }');
+    await page.waitForFunction(
+        () =>
+            getComputedStyle(
+                document.getElementById('preview').contentDocument.getElementById('html-preview'),
+            ).color === 'rgb(123, 45, 67)',
+    );
+    await page.locator('#css').fill(originalCSS);
+    await page.locator('#css-template').selectOption(originalTemplate);
+    await page.locator('#markdown').fill(originalSource);
+    await page.locator('#preview-print').click();
+    await ready();
+    assert.equal(await preview.locator('#html-preview').isVisible(), false);
+    assert.equal(await preview.locator('#pages').isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: 'Fit horizontally' }).isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: 'Fit vertically' }).isVisible(), true);
+    assert.equal(await page.locator('#zoom').inputValue(), 'fit-height');
+    await page.locator('#preview-html').click();
+    assert.equal(await page.locator('#zoom').inputValue(), String(htmlScale));
+    await page.locator('#preview-print').click();
+    await ready();
     await checkPageNumbers();
     const anchoredPreview = await page.locator('.preview-panel').boundingBox();
     for (const offset of [500, null]) {

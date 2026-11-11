@@ -656,8 +656,15 @@
                     <section class="preview-panel" aria-label="Paginated document preview">
                         <div class="preview-toolbar">
                             <div>
-                                <span class="preview-dot"></span><strong>Print preview</strong
-                                ><span id="page-count" class="small-tag">Preparing…</span>
+                                <span class="preview-dot"></span>
+                                <div class="editor-modes" role="group" aria-label="Preview mode">
+                                    <button id="preview-print" type="button" aria-pressed="true">
+                                        Print preview</button
+                                    ><button id="preview-html" type="button" aria-pressed="false">
+                                        HTML preview
+                                    </button>
+                                </div>
+                                <span id="page-count" class="small-tag">Preparing…</span>
                             </div>
                             <input id="zoom" type="hidden" value="fit-height" />
                         </div>
