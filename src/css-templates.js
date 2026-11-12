@@ -1,6 +1,18 @@
-const template = (id, name, font, ink, heading, accent, tint, border, background) => ({
+const template = (
     id,
     name,
+    font,
+    ink,
+    heading,
+    accent,
+    tint,
+    border,
+    background = '#ffffff',
+    tone = 'light',
+) => ({
+    id,
+    name,
+    tone,
     css: `/* ${name} — customize any document rule below. */
 .document {
   font-family: ${font};
@@ -16,7 +28,11 @@ const template = (id, name, font, ink, heading, accent, tint, border, background
   text-align: left;
 }
 
-${background ? `.sheet, #html-preview { background: ${background}; }\n\n` : ''}/* Manual break: <div class="page-break"></div> */`,
+html[data-preview-mode='html'], .sheet, #html-preview {
+  background: ${background};
+}
+
+/* Manual break: <div class="page-break"></div> */`,
 });
 export const CSS_TEMPLATES = Object.freeze([
     template(
@@ -89,6 +105,7 @@ export const CSS_TEMPLATES = Object.freeze([
         '#1c2a40',
         '#3c4e68',
         '#121c2b',
+        'dark',
     ),
     template(
         'charcoal',
@@ -100,6 +117,7 @@ export const CSS_TEMPLATES = Object.freeze([
         '#2b2e2c',
         '#4b514d',
         '#1c1e1d',
+        'dark',
     ),
     template(
         'ember',
@@ -111,6 +129,65 @@ export const CSS_TEMPLATES = Object.freeze([
         '#392c28',
         '#665047',
         '#241c19',
+        'dark',
+    ),
+    template(
+        'parchment',
+        'Parchment · cream book serif',
+        "'Palatino Linotype', 'Book Antiqua', Palatino, serif",
+        '#493f32',
+        '#34291d',
+        '#805522',
+        '#eee4cf',
+        '#cdbd9e',
+        '#faf5e9',
+    ),
+    template(
+        'botanical',
+        'Botanical · soft green sans',
+        "'Segoe UI', Arial, sans-serif",
+        '#2e4438',
+        '#193b2b',
+        '#376b4d',
+        '#e4eee3',
+        '#b6ccb8',
+        '#f4f8f1',
+    ),
+    template(
+        'plum',
+        'Plum · dark violet serif',
+        "Georgia, 'Times New Roman', serif",
+        '#e7ddeb',
+        '#f8edf9',
+        '#d4a5cf',
+        '#35283f',
+        '#614a6c',
+        '#211a29',
+        'dark',
+    ),
+    template(
+        'forest',
+        'Forest · dark green sans',
+        "'Segoe UI', Arial, sans-serif",
+        '#d5e5da',
+        '#edf8ef',
+        '#9bceac',
+        '#20392d',
+        '#3d6050',
+        '#13271e',
+        'dark',
+    ),
+    template(
+        'terminal',
+        'Terminal · dark amber monospace',
+        "Consolas, 'Liberation Mono', monospace",
+        '#e8d9b7',
+        '#fff0c9',
+        '#e5bc6b',
+        '#332e22',
+        '#60543b',
+        '#211e17',
+        'dark',
     ),
 ]);
 export const DEFAULT_TEMPLATE = CSS_TEMPLATES[0];

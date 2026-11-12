@@ -1,6 +1,7 @@
 export const DOCUMENT_CSS = `
 * { box-sizing:border-box; }
 html, body { margin:0; padding:0; }
+html { background:var(--preview-canvas, transparent); }
 body { background:transparent; }
 #pages { display:grid; grid-template-columns:repeat(auto-fit, var(--preview-page-width, 794px)); justify-content:center; align-items:start; min-width:calc(var(--preview-page-width, 794px) + 40px); gap:24px; padding:8px 20px 30px; }
 .page-slot { position:relative; }

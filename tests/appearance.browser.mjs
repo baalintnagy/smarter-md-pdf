@@ -80,12 +80,42 @@ try {
     await ready();
     const originalCSS = await page.locator('#css').inputValue();
     const originalTemplate = await page.locator('#css-template').inputValue();
+    assert.deepEqual(
+        await page
+            .locator('#css-template optgroup')
+            .evaluateAll((groups) => groups.map((group) => group.label)),
+        ['Dark themes', 'Light themes'],
+    );
+    assert.equal(
+        await page
+            .locator('#css-template optgroup')
+            .first()
+            .locator('option[value="forest"]')
+            .count(),
+        1,
+    );
+    assert.equal(
+        await page
+            .locator('#css-template optgroup')
+            .first()
+            .locator('option[value="terminal"]')
+            .count(),
+        1,
+    );
     const originalSource = await page.locator('#markdown').inputValue();
-    const originalPages = await preview.locator('#pages').innerHTML();
+    const pageContent = () =>
+        preview.locator('#pages').evaluate((node) => {
+            const copy = node.cloneNode(true);
+            for (const element of copy.querySelectorAll('[style=""]')) {
+                element.removeAttribute('style');
+            }
+            return copy.innerHTML;
+        });
+    const originalPages = await pageContent();
     await page.locator('#preview-html').click();
     await page.locator('#mode-markdown').click();
     await page.locator('#markdown').fill('# Fast HTML\n\nEditing without pagination.');
-    await page.locator('#css').fill('');
+    await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill('');
     await page.waitForFunction(() => {
         const doc = document.getElementById('preview').contentDocument;
         return (
@@ -94,8 +124,104 @@ try {
         );
     });
     assert.equal(await preview.locator('#pages').isVisible(), false);
-    assert.equal(await preview.locator('#pages').innerHTML(), originalPages);
+    assert.equal(await pageContent(), originalPages);
     assert.equal(await page.locator('#print').isDisabled(), true);
+    const colorCSS =
+        '/* #fff and red are comments */\n#abc { content: "#fff"; }\n' +
+        '.document { --doc-ink: #336699; color: rgb(10 20 30 / 50%); ' +
+        'background: navy; border-color: hsl(120 40% 50%); }';
+    await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill(colorCSS);
+    await page.waitForFunction(() => document.querySelectorAll('.css-color-swatch').length === 4);
+    const colorButton = page.getByRole('button', { name: 'Change CSS color #336699', exact: true });
+    const checkSwatchGeometry = async () => {
+        const geometry = await colorButton.evaluate((button) => {
+            const editor = button.closest('.code-editor');
+            const mirror = editor.querySelector('.cm-content');
+            const bounds = mirror.getBoundingClientRect();
+            const zoom = bounds.width / mirror.offsetWidth;
+            const walker = document.createTreeWalker(mirror, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                const offset = walker.currentNode.textContent.indexOf('#336699');
+                if (offset < 0) {
+                    continue;
+                }
+                const range = document.createRange();
+                range.setStart(walker.currentNode, offset);
+                range.setEnd(walker.currentNode, offset + 1);
+                const text = range.getBoundingClientRect();
+                const swatch = button.getBoundingClientRect();
+                return {
+                    width: swatch.width / zoom,
+                    height: swatch.height / zoom,
+                    centerDelta: Math.abs(swatch.y + swatch.height / 2 - text.y - text.height / 2),
+                    gap: (text.left - swatch.right) / zoom,
+                    insideLine: button.closest('.cm-line') !== null,
+                };
+            }
+        });
+        assert.ok(Math.abs(geometry.width - 14) < 0.1);
+        assert.ok(Math.abs(geometry.height - 14) < 0.1);
+        assert.ok(geometry.centerDelta < 4);
+        assert.ok(geometry.gap >= 4 && geometry.gap <= 6);
+        assert.ok(geometry.insideLine);
+    };
+    await checkSwatchGeometry();
+    const initialZoom = await page
+        .getByRole('slider', { name: 'CSS zoom', exact: true })
+        .inputValue();
+    await page.getByRole('slider', { name: 'CSS zoom', exact: true }).fill('800');
+    await checkSwatchGeometry();
+    await page
+        .locator('#css')
+        .locator('..')
+        .screenshot({ path: 'test-results/css-color-swatches.png' });
+    await page.getByRole('slider', { name: 'CSS zoom', exact: true }).fill(initialZoom);
+    await colorButton.click();
+    await page.getByRole('textbox', { name: 'Selected color' }).fill('#abcdef');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    assert.equal(await page.locator('#css').inputValue(), colorCSS.replace('#336699', '#abcdef'));
+    await page.keyboard.press('Control+z');
+    assert.equal(await page.locator('#css').inputValue(), colorCSS);
+    await page.keyboard.press('Control+Shift+Z');
+    assert.equal(await page.locator('#css').inputValue(), colorCSS.replace('#336699', '#abcdef'));
+    assert.equal(await page.locator('#css-template').inputValue(), 'custom');
+    await page.getByRole('button', { name: 'Change CSS color navy', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Selected color' }).fill('#112233');
+    await page.keyboard.press('Escape');
+    assert.ok((await page.locator('#css').inputValue()).includes('background: navy;'));
+    await page
+        .getByRole('button', { name: 'Change CSS color rgb(10 20 30 / 50%)', exact: true })
+        .click();
+    await page.getByRole('textbox', { name: 'Selected color' }).fill('#112233');
+    await page.keyboard.press('Enter');
+    assert.equal(
+        await page.locator('#css').inputValue(),
+        colorCSS.replace('#336699', '#abcdef').replace('rgb(10 20 30 / 50%)', '#11223380'),
+    );
+    await page.waitForFunction(() =>
+        document
+            .getElementById('preview')
+            .contentDocument.getElementById('custom-style')
+            .textContent.includes('#11223380'),
+    );
+    await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill('');
+    await page.waitForFunction(() => document.querySelectorAll('.css-color-swatch').length === 0);
+    const cssZoom = page.getByRole('slider', { name: 'CSS zoom', exact: true });
+    const originalCSSZoom = await cssZoom.inputValue();
+    await cssZoom.fill('800');
+    await page
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
+        .fill('/* Scroll test */\n'.repeat(50) + '.document { color: #123456; }');
+    await page.locator('.css-code-editor .cm-scroller').evaluate((node) => {
+        node.scrollTop = node.scrollHeight;
+        node.dispatchEvent(new Event('scroll'));
+    });
+    await page.getByRole('button', { name: 'Change CSS color #123456', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Selected color' }).fill('#654321');
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    assert.ok((await page.locator('#css').inputValue()).endsWith('.document { color: #654321; }'));
+    await cssZoom.fill(originalCSSZoom);
+    await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill('');
     assert.equal(await page.getByRole('button', { name: 'Fit horizontally' }).isVisible(), false);
     assert.equal(await page.getByRole('button', { name: 'Fit vertically' }).isVisible(), false);
     await page.getByRole('slider', { name: 'HTML preview zoom' }).fill('800');
@@ -103,11 +229,22 @@ try {
         .locator('#html-preview')
         .evaluate((node) => Number(getComputedStyle(node).zoom));
     assert.ok(htmlScale > 1);
-    assert.equal(await preview.locator('#pages').innerHTML(), originalPages);
+    assert.equal(await pageContent(), originalPages);
     for (const [id, background] of [
+        ['grayscale', 'rgb(255, 255, 255)'],
+        ['editorial', 'rgb(255, 255, 255)'],
+        ['technical', 'rgb(255, 255, 255)'],
+        ['ocean', 'rgb(255, 255, 255)'],
+        ['indigo', 'rgb(255, 255, 255)'],
+        ['terracotta', 'rgb(255, 255, 255)'],
         ['midnight', 'rgb(18, 28, 43)'],
         ['charcoal', 'rgb(28, 30, 29)'],
         ['ember', 'rgb(36, 28, 25)'],
+        ['parchment', 'rgb(250, 245, 233)'],
+        ['botanical', 'rgb(244, 248, 241)'],
+        ['plum', 'rgb(33, 26, 41)'],
+        ['forest', 'rgb(19, 39, 30)'],
+        ['terminal', 'rgb(33, 30, 23)'],
     ]) {
         await page.locator('#css-template').selectOption(id);
         await page.waitForFunction(
@@ -119,8 +256,71 @@ try {
                 ).backgroundColor === color,
             background,
         );
+        await page.waitForFunction(
+            (color) =>
+                getComputedStyle(document.getElementById('preview').contentDocument.documentElement)
+                    .backgroundColor === color,
+            background,
+        );
+        await page.locator('#preview-print').click();
+        await ready();
+        const checkCanvasTheme = () =>
+            page.waitForFunction(() => {
+                const host = getComputedStyle(document.documentElement).getPropertyValue(
+                    '--canvas',
+                );
+                const doc = document.getElementById('preview').contentDocument;
+                const probe = document.createElement('div');
+                probe.style.color = host;
+                document.body.append(probe);
+                const expected = getComputedStyle(probe).color;
+                probe.remove();
+                return getComputedStyle(doc.documentElement).backgroundColor === expected;
+            });
+        await checkCanvasTheme();
+        if (id === 'midnight') {
+            await page.locator('#theme').click();
+            await checkCanvasTheme();
+            await page.locator('#theme').click();
+            await checkCanvasTheme();
+        }
+        assert.equal(
+            await preview
+                .locator('.sheet')
+                .first()
+                .evaluate((node) => getComputedStyle(node).backgroundColor),
+            background,
+        );
+        await page.emulateMedia({ media: 'print' });
+        assert.equal(
+            await preview
+                .locator('.sheet')
+                .first()
+                .evaluate((node) => getComputedStyle(node).backgroundColor),
+            background,
+        );
+        await page.emulateMedia({ media: 'screen' });
+        await page.locator('#preview-html').click();
+        await page.waitForFunction(() =>
+            document.getElementById('status').textContent.startsWith('HTML preview ·'),
+        );
+        if (id === 'midnight') {
+            const wasDark = (await page.locator('html').getAttribute('data-theme')) === 'dark';
+            if (!wasDark) {
+                await page.locator('#theme').click();
+            }
+            await page.getByRole('slider', { name: 'CSS zoom', exact: true }).fill('800');
+            await page.locator('.css-code-editor').screenshot({
+                path: 'test-results/css-colors-midnight.png',
+                animations: 'disabled',
+            });
+            await page.getByRole('slider', { name: 'CSS zoom', exact: true }).fill(originalCSSZoom);
+            if (!wasDark) {
+                await page.locator('#theme').click();
+            }
+        }
     }
-    await page.locator('#css').fill('');
+    await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill('');
     await page.waitForFunction(
         () =>
             document.getElementById('preview').contentDocument.getElementById('custom-style')
@@ -144,14 +344,16 @@ try {
         await page.locator('body').evaluate((node) => getComputedStyle(node).color),
     );
     await page.locator('#theme').click();
-    await page.locator('#css').fill('.document { color: rgb(123, 45, 67); }');
+    await page
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
+        .fill('.document { color: rgb(123, 45, 67); }');
     await page.waitForFunction(
         () =>
             getComputedStyle(
                 document.getElementById('preview').contentDocument.getElementById('html-preview'),
             ).color === 'rgb(123, 45, 67)',
     );
-    await page.locator('#css').fill(originalCSS);
+    await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill(originalCSS);
     await page.locator('#css-template').selectOption(originalTemplate);
     await page.locator('#markdown').fill(originalSource);
     await page.locator('#preview-print').click();
@@ -320,7 +522,7 @@ try {
         );
     }
     assert.ok(
-        await page.locator('#css').locator('xpath=..').locator('.hljs-selector-class').count(),
+        await page.locator('.css-code-editor .syntax-name').count(),
         'CSS source has highlighted selectors',
     );
     await source(
@@ -394,7 +596,9 @@ try {
                 .evaluate((node) => getComputedStyle(node).fontFamily)
         ).includes('Consolas'),
     );
-    await page.locator('#css').fill('.document h1 { color: #123456; }');
+    await page
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
+        .fill('.document h1 { color: #123456; }');
     await ready();
     assert.equal(await page.locator('#css-template').inputValue(), 'custom');
     assert.equal(

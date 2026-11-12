@@ -19,6 +19,85 @@
     border-radius: 7px;
     background: var(--editor-bg);
 }
+.css-color-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    min-height: 0;
+    padding: 0;
+    margin: 0 5px 0 0;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    vertical-align: -2px;
+    cursor: pointer;
+}
+.css-code-editor .cm-editor {
+    height: 420px;
+    min-height: 160px;
+    resize: vertical;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    background: var(--editor-bg);
+}
+.css-code-editor .cm-scroller {
+    overflow: auto;
+    font: 12px/1.85 var(--editor-font);
+}
+.css-code-editor .cm-content {
+    padding: 12px 0;
+    caret-color: var(--text);
+}
+.css-code-editor .cm-line {
+    padding: 0 12px;
+}
+.css-code-editor .cm-cursor {
+    border-left-color: var(--text);
+}
+.css-code-editor .cm-selectionBackground {
+    background: #90baff66 !important;
+}
+.color-panel {
+    position: fixed;
+    z-index: 100;
+    width: 224px;
+    padding: 11px;
+    display: grid;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 8px 28px #17203326;
+}
+.color-panel canvas {
+    width: 200px;
+    height: 140px;
+    cursor: crosshair;
+    border-radius: 4px;
+}
+.color-panel input {
+    width: 100%;
+    accent-color: var(--accent);
+}
+.color-panel input:not([type='range']) {
+    padding: 6px;
+    background: var(--editor-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+.color-panel small {
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.5;
+}
+.color-panel-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
 .code-editor textarea,
 .source-highlight {
     font: 12px/1.85 var(--editor-font);

@@ -164,15 +164,19 @@ The sibling `baalintnagy.github.io` project informed the browser-rendered HTML a
 - `src/markdown-markers.js`: presentation-only Markdown syntax decorations.
 - `src/code-highlighting.js`: escaped source highlighting and synchronized textarea layers.
 - `src/css-templates.js`: default grayscale document and alternate font/color presets.
-- `src/paginator.js`: DOM measurement, bounded scaling, and structural/text splits.
+- `src/paginator.js`: page placement, DOM measurement, and bounded scaling.
+- `src/content-splitter.js`: structural/text splits with markup and numbering preservation.
+- `src/layout-nodes.js`: shared heading, empty-block, and manual-break predicates.
 - `src/document-library.js`: document lifecycle, autosave, and drawer actions.
 - `src/workspace-model.js`: validated nested folder and document operations.
 - `src/workspace-storage.js`: atomic IndexedDB persistence, folder handles, and revision checks.
 - `src/directory-storage.js`: local folder loading, direct disk writes, and change detection.
 - `src/files.js`: file imports and object URL ownership.
 - `src/settings.js`: paper presets and validation.
+- `src/page-settings.js`: page controls, settings capture, and document settings restoration.
 - `src/scaling.js`: typography-based automatic range and per-block readability limits.
 - `src/app.js`: UI coordination, rendering lifecycle, and print action.
+- `src/workspace-layout.js`: preview positioning and sticky-header geometry observers.
 - `src/document-style.js`: document defaults and print rules.
 
 Source style follows the applicable conventions from the sibling PermaFormula repositories:
@@ -181,7 +185,8 @@ conditional and loop bodies. YAML uses two spaces. Run `npm run format` for form
 `npm run lint:fix` for supported lint fixes, and `npm run check:style` to verify both.
 Prettier and ESLint exclude vendored code and generated output; license notices and
 dependency lockfiles are also excluded from formatting. See [AGENTS.md](AGENTS.md) for
-the conventions that remain review requirements. CI checks style before testing.
+the conventions that remain review requirements. `.editorconfig` applies the same indentation
+and line-ending defaults in supporting editors. CI checks style before testing.
 
 Run `npm test` for configuration and document-tree validation. For browser integration checks:
 

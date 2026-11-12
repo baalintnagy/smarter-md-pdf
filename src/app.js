@@ -1,6 +1,7 @@
 import { initializePanelZoom } from './panel-zoom.js';
 import { renderPrintExtensions } from './print-extensions.js';
-import { PRESETS, validateSettings } from './settings.js';
+import { createPageSettings } from './page-settings.js';
+import { initializeWorkspaceLayout } from './workspace-layout.js';
 import { MarkdownRenderer } from './markdown.js';
 import { Paginator } from './paginator.js';
 import { initializePreviewFrame, updatePreviewZoom, updatePreviewTheme } from './preview-frame.js';
@@ -12,13 +13,14 @@ import { SAMPLE } from './sample.js';
 import { EditorController } from './editor-controller.js';
 import { CSS_TEMPLATES, DEFAULT_TEMPLATE } from './css-templates.js';
 import { HighlightedSource } from './code-highlighting.js';
+import { CSSEditor } from './css-editor.js';
 import './code-editors.css';
 import { initializeColumnSplitter } from './column-splitter.js';
 import { DocumentLibrary } from './document-library.js';
-import { DEFAULT_PAGE_NUMBER_FORMAT } from './page-numbers.js';
 
 const $ = (id) => document.getElementById(id);
 const frame = $('preview');
+const pageSettings = createPageSettings(document);
 const library = new FileLibrary();
 const renderer = new MarkdownRenderer();
 initializeColumnSplitter(document.querySelector('.workspace'), $('column-splitter'));
@@ -41,21 +43,6 @@ initializeTheme($('theme'), () => {
     }
 });
 
-function settings() {
-    const scaleMode = $('scale-mode').value;
-    return validateSettings({
-        width: $('width').valueAsNumber,
-        height: $('height').valueAsNumber,
-        margin: $('margin').valueAsNumber,
-        minScale: scaleMode === 'auto' ? 90 : $('min-scale').valueAsNumber,
-        maxScale: scaleMode === 'auto' ? 100 : $('max-scale').valueAsNumber,
-        scaleMode,
-        smart: $('smart').checked,
-        minTableRows: $('table-min-rows').valueAsNumber,
-        pageNumbers: $('page-numbers').checked,
-        pageNumberFormat: $('page-number-format').value,
-    });
-}
 function status(message, error = false) {
     $('status').textContent = message;
     $('status').classList.toggle('error', error);
@@ -114,7 +101,7 @@ async function render() {
             );
             return;
         }
-        const options = settings();
+        const options = pageSettings.read();
         doc.getElementById('print-style').textContent =
             `@page { size:${options.width}mm ${options.height}mm; margin:0; }`;
         const { fragment, missingImages } = renderer.render(
@@ -222,17 +209,23 @@ $('markdown').value = SAMPLE;
 $('css').value = DEFAULT_TEMPLATE.css;
 $('filename').textContent = activeDocument.name;
 $('filename').title = activeDocument.name;
-for (const template of [...CSS_TEMPLATES, { id: 'custom', name: 'Custom CSS' }]) {
-    const option = document.createElement('option');
-    option.value = template.id;
-    option.textContent = template.name;
-    $('css-template').append(option);
+for (const tone of ['dark', 'light']) {
+    const group = document.createElement('optgroup');
+    group.label = tone === 'dark' ? 'Dark themes' : 'Light themes';
+    for (const template of CSS_TEMPLATES.filter((item) => item.tone === tone)) {
+        const option = document.createElement('option');
+        option.value = template.id;
+        option.textContent = template.name;
+        group.append(option);
+    }
+    $('css-template').append(group);
 }
+const customStyle = document.createElement('option');
+customStyle.value = 'custom';
+customStyle.textContent = 'Custom CSS';
+$('css-template').append(customStyle);
 $('css-template').value = DEFAULT_TEMPLATE.id;
-const codeEditors = [
-    new HighlightedSource($('markdown'), 'markdown'),
-    new HighlightedSource($('css'), 'css'),
-];
+const codeEditors = [new HighlightedSource($('markdown'), 'markdown'), new CSSEditor($('css'))];
 $('css-template').addEventListener('change', () => {
     const template = CSS_TEMPLATES.find((item) => item.id === $('css-template').value);
     if (template) {
@@ -258,27 +251,11 @@ const editor = new EditorController({
     resolveImage: (url) =>
         resolveEditorImage(url, documentLibrary?.imageAssets() || library.assets),
 });
-const savedFields = [
-    'preset',
-    'orientation',
-    'width',
-    'height',
-    'margin',
-    'min-scale',
-    'max-scale',
-    'smart',
-    'scale-mode',
-    'table-min-rows',
-    'page-numbers',
-    'page-number-format',
-];
 const captureDocument = () => ({
     source: $('markdown').value,
     css: $('css').value,
     template: $('css-template').value,
-    settings: Object.fromEntries(
-        savedFields.map((id) => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]),
-    ),
+    settings: pageSettings.capture(),
 });
 documentLibrary = new DocumentLibrary({
     assets: library,
@@ -299,25 +276,12 @@ documentLibrary = new DocumentLibrary({
     },
     onOpen: (file) => {
         activeDocument = file;
-        $('table-min-rows').value = file.settings?.['table-min-rows'] ?? 3;
-        $('page-numbers').checked = file.settings?.['page-numbers'] ?? false;
-        $('page-number-format').value =
-            file.settings?.['page-number-format'] ?? DEFAULT_PAGE_NUMBER_FORMAT;
         editor.setSource(file.source);
         $('css').value = file.css ?? DEFAULT_TEMPLATE.css;
         $('css-template').value = CSS_TEMPLATES.some((template) => template.id === file.template)
             ? file.template
             : 'custom';
-        for (const [id, value] of Object.entries(file.settings || {})) {
-            if (savedFields.includes(id)) {
-                if ($(id).type === 'checkbox') {
-                    $(id).checked = value;
-                } else {
-                    $(id).value = value;
-                }
-            }
-        }
-        $('page-number-format').disabled = !$('page-numbers').checked;
+        pageSettings.restore(file.settings);
         $('filename').textContent = file.name;
         $('filename').title = file.name;
         const importedIndex = library.documents.findIndex((item) => item.id === file.id);
@@ -325,49 +289,10 @@ documentLibrary = new DocumentLibrary({
         schedule();
     },
 });
-for (const id of [
-    'markdown',
-    'css',
-    'width',
-    'height',
-    'margin',
-    'min-scale',
-    'max-scale',
-    'smart',
-    'scale-mode',
-    'table-min-rows',
-    'page-numbers',
-    'page-number-format',
-]) {
-    $(id).addEventListener('input', () => {
-        if (id === 'page-numbers') {
-            $('page-number-format').disabled = !$('page-numbers').checked;
-        }
-        if (['width', 'height'].includes(id)) {
-            $('preset').value = 'Custom';
-        }
-        if (['min-scale', 'max-scale'].includes(id)) {
-            $('scale-mode').value = 'manual';
-        }
-        schedule();
-    });
+for (const id of ['markdown', 'css']) {
+    $(id).addEventListener('input', schedule);
 }
-$('preset').addEventListener('change', () => {
-    const dimensions = PRESETS[$('preset').value];
-    if (dimensions) {
-        const [w, h] =
-            $('orientation').value === 'landscape' ? [...dimensions].reverse() : dimensions;
-        $('width').value = w;
-        $('height').value = h;
-    }
-    schedule();
-});
-$('orientation').addEventListener('change', () => {
-    const w = $('width').value;
-    $('width').value = $('height').value;
-    $('height').value = w;
-    schedule();
-});
+pageSettings.initialize(schedule);
 $('zoom').addEventListener('change', updateZoom);
 new ResizeObserver(updateZoom).observe(frame);
 const loadExample = async () => {
@@ -468,37 +393,30 @@ document.addEventListener('drop', (event) => {
     importFiles(event.dataTransfer.files);
 });
 $('print').addEventListener('click', () => {
-    previewDocument.title = activeDocument.name.replace(/\.(md|markdown|txt)$/i, '') || 'document';
+    const previousTitle = document.title;
+    const previousFrameTitle = previewDocument.title;
+    const name = activeDocument.name.replace(/\.(md|markdown|txt|pdf)$/i, '') || 'document';
+    // Chromium can use the top-level title even when printing an iframe.
+    document.title = previewDocument.title = `${name}.pdf`;
+    const restoreTitle = () => {
+        document.title = previousTitle;
+        previewDocument.title = previousFrameTitle;
+        frame.contentWindow.removeEventListener('afterprint', restoreTitle);
+    };
+    frame.contentWindow.addEventListener('afterprint', restoreTitle, { once: true });
     status(
         'Choose Save as PDF, use the matching paper size, 100% scale, and disable browser headers and footers.',
     );
     frame.contentWindow.focus();
-    frame.contentWindow.print();
+    try {
+        frame.contentWindow.print();
+    } catch (error) {
+        restoreTitle();
+        status(error.message, true);
+    }
 });
 window.addEventListener('pagehide', () => library.dispose());
 
 syncPreviewZoom = initializePanelZoom(updateZoom);
 
-// Anchor the desktop preview to its grid column independently of page scrolling.
-const previewColumn = $('preview-column');
-function positionPreview() {
-    const bounds = previewColumn.getBoundingClientRect();
-    const root = document.documentElement.style;
-    root.setProperty('--preview-top', `${bounds.top + window.scrollY}px`);
-    root.setProperty('--preview-left', `${bounds.left}px`);
-    root.setProperty('--preview-width', `${bounds.width}px`);
-}
-const previewLayout = new ResizeObserver(positionPreview);
-previewLayout.observe(previewColumn);
-previewLayout.observe(document.querySelector('.workspace'));
-previewLayout.observe(document.querySelector('.app-header'));
-window.addEventListener('resize', positionPreview);
-positionPreview();
-
-// Keep sticky content below the header as its height changes on smaller screens.
-new ResizeObserver(([entry]) => {
-    document.documentElement.style.setProperty(
-        '--header-height',
-        entry.target.getBoundingClientRect().height + 'px',
-    );
-}).observe(document.querySelector('.app-header'));
+initializeWorkspaceLayout(document, window);

@@ -326,7 +326,7 @@ export class DocumentLibrary {
         if (this.unavailable || this.saveError) {
             return;
         }
-        this.message('Saving locally…');
+        this.message('Saving…');
         clearTimeout(this.timer);
         this.timer = setTimeout(() => this.flush(), 150);
     }
@@ -362,7 +362,7 @@ export class DocumentLibrary {
         const generation = this.generation,
             snapshot = this.model.snapshot(),
             pending = new Map(this.assets.pendingAssets);
-        this.message('Saving locally…');
+        this.message('Saving…');
         this.saving = this.storage
             .save(snapshot, this.dbRevision, pending)
             .then((revision) => {
@@ -374,7 +374,7 @@ export class DocumentLibrary {
                         this.assets.pendingAssets.delete(key);
                     }
                 }
-                this.message(this.dirty ? 'Saving locally…' : this.savedMessage());
+                this.message(this.dirty ? 'Saving…' : this.savedMessage());
                 return true;
             })
             .catch((error) => {

@@ -119,7 +119,9 @@ try {
     await page.locator('#orientation').selectOption('landscape');
     await ready();
     assert.equal(await page.locator('#width').inputValue(), '279.4');
-    await page.locator('#css').fill('.document h1 { color: rgb(200, 20, 30); }');
+    await page
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
+        .fill('.document h1 { color: rgb(200, 20, 30); }');
     await ready();
     assert.equal(
         await preview.locator('h1').evaluate((node) => getComputedStyle(node).color),
@@ -177,7 +179,7 @@ try {
     await ready();
     // Compact subsections should move together rather than strand a heading and one bullet.
     await page
-        .locator('#css')
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
         .fill('.document .filler { height:900px; } .document li { min-height:32px; }');
     await ready();
     await source(
@@ -206,7 +208,7 @@ try {
     assert.equal(await preview.locator('.sheet').nth(1).locator('p').count(), 2);
     // Longer lists still use available space, with substantial fragments and intact numbering.
     await page
-        .locator('#css')
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
         .fill('.document .filler { height:550px; } .document li { min-height:70px; }');
     await ready();
     await source(
@@ -238,7 +240,7 @@ try {
         Array.from({ length: 23 }, (_, i) => `Entry ${i}`),
     );
     await page
-        .locator('#css')
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
         .fill('.document .filler { height: 470px; } .document tr { height: 70px; }');
     await ready();
     const acceptanceTable =
@@ -293,7 +295,7 @@ try {
     await page.locator('#min-scale').fill('80');
     await ready();
     await page
-        .locator('#css')
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
         .fill('.document .filler { height: 620px; } .document tr { height: 70px; }');
     await ready();
     await source(
@@ -307,17 +309,21 @@ try {
     assert.equal(await preview.locator('h2').getAttribute('data-layout-scale'), null);
     assert.equal(await preview.locator('.filler').getAttribute('data-layout-scale'), null);
     // A single oversized table row is indivisible: diagnose it rather than splitting its text/header.
-    await page.locator('#css').fill('.document tr { height: 1400px; }');
+    await page
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
+        .fill('.document tr { height: 1400px; }');
     await page.waitForFunction(() => document.getElementById('status').classList.contains('error'));
     assert.ok(await page.locator('#print').isDisabled());
     assert.equal(await preview.locator('tbody tr').count(), 3);
     // Automatic bounds track actual typography, and editing a bound takes manual control.
-    await page.locator('#css').fill('.document { font-size: 15pt; }');
+    await page
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
+        .fill('.document { font-size: 15pt; }');
     await page.locator('#scale-mode').selectOption('auto');
     await ready();
     const largeTypeFloor = Number(await page.locator('#min-scale').inputValue());
     await page
-        .locator('#css')
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
         .fill('.document { font-size: 9pt; } .document table {font-size:9pt}');
     await ready();
     assert.ok(Number(await page.locator('#min-scale').inputValue()) > largeTypeFloor);
@@ -334,7 +340,7 @@ try {
         '100',
         'Automatic mode recovers from an invalid custom range',
     );
-    await page.locator('#css').fill('');
+    await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill('');
     await page.locator('#scale-mode').selectOption('auto');
     await ready();
     if (process.env.TEST_MARKDOWN) {
@@ -496,13 +502,23 @@ try {
         'PDF uses A4 dimensions',
     );
     await printPage.close();
+    const originalTitle = await page.title();
+    const originalFrameTitle = await frame.title();
+    const pdfName =
+        (await page.locator('#filename').textContent()).replace(/\.(md|markdown|txt|pdf)$/i, '') +
+        '.pdf';
     await frame.evaluate(() => {
         window.print = () => {
             window.printRequested = true;
+            window.printTitles = [document.title, parent.document.title];
         };
     });
     await page.locator('#print').click();
     assert.equal(await frame.evaluate(() => window.printRequested), true);
+    assert.deepEqual(await frame.evaluate(() => window.printTitles), [pdfName, pdfName]);
+    await frame.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    assert.equal(await page.title(), originalTitle);
+    assert.equal(await frame.title(), originalFrameTitle);
     assert.deepEqual(errors, []);
     console.log(
         'Browser checks passed: pagination, content preservation, table headers, manual breaks, sanitation, validation, CSS, theme, imports, images, document switching, mobile, PDF page count and dimensions, print action.',

@@ -7,7 +7,7 @@ export function initializePreviewFrame(frame) {
     const canvas = getComputedStyle(frame.ownerDocument.documentElement).getPropertyValue(
         '--canvas',
     );
-    document.documentElement.style.cssText = `background-color:${canvas};transition:background-color 800ms ease;scrollbar-gutter:stable;`;
+    document.documentElement.style.cssText = `--preview-canvas:${canvas};transition:background-color 800ms ease;scrollbar-gutter:stable;`;
     const base = document.createElement('style');
     base.textContent = DOCUMENT_CSS;
     document.head.append(base);
@@ -17,6 +17,9 @@ export function initializePreviewFrame(frame) {
         #html-preview { padding:24px; min-height:100vh; }
         html[data-preview-mode="html"] #pages { display:none; }
         html[data-preview-mode="print"] #html-preview { display:none; }
+        @media screen {
+            html[data-preview-mode="print"] { background:var(--preview-canvas); }
+        }
     `;
     document.head.append(htmlStyle);
     document.documentElement.dataset.previewMode = 'print';
@@ -44,7 +47,7 @@ export function initializePreviewFrame(frame) {
 export function updatePreviewTheme(frame) {
     const doc = frame.contentDocument;
     const style = getComputedStyle(frame.ownerDocument.documentElement);
-    doc.documentElement.style.backgroundColor = style.getPropertyValue('--canvas');
+    doc.documentElement.style.setProperty('--preview-canvas', style.getPropertyValue('--canvas'));
     const html = doc.getElementById('html-preview');
     for (const [name, source] of Object.entries({
         ink: 'text',

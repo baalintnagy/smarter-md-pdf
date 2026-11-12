@@ -26,7 +26,7 @@ try {
     await page.locator('#visual-editor[data-state=ready]').waitFor();
     await ready();
     await page
-        .locator('#css')
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
         .fill('.document p { font-size:15pt; } .document strong { font-size:9pt; }');
     await source('Large prose');
     assert.equal(await page.locator('#min-scale').inputValue(), '80');
@@ -62,7 +62,9 @@ try {
     );
 
     await page.locator('#min-scale').fill('100');
-    await page.locator('#css').fill('.document .filler { height:900px; }');
+    await page
+        .getByRole('textbox', { name: 'Document CSS', exact: true })
+        .fill('.document .filler { height:900px; }');
     await ready();
     const paragraph = 'Following <strong>paragraph</strong> content. '.repeat(160);
     for (let level = 1; level <= 6; level++) {
