@@ -78,7 +78,7 @@ can reappear after reloading. There is no disk trash or undo for library deletio
 
 ## Document styles
 
-**Document style** offers six editable CSS templates: Grayscale (modern sans), Editorial (grayscale serif), Technical (monochrome monospace), Ocean (blue serif), Indigo (sans), and Terracotta (warm serif). The default document is entirely grayscale, including links, quotes, tables, and code tokens; editor syntax colors belong to the interface and are independent of print colors. Templates use local system fonts, so no external font downloads are required. Choosing a template replaces the current CSS; typing or importing a stylesheet switches the selector to Custom CSS. Templates set `--doc-ink`, `--doc-heading`, `--doc-accent`, `--doc-tint`, and `--doc-border` on `.document`, and can be customized further with ordinary CSS rules. Paper and font changes trigger fresh pagination.
+**Document style** offers editable light and dark CSS templates. The default document is entirely grayscale, including links, quotes, tables, and code tokens. Editor syntax colors belong to the interface and are independent of print colors. Templates use local system fonts. Choosing a template replaces the current CSS. Typing or importing a stylesheet switches the selector to Custom CSS. Templates set `--doc-ink`, `--doc-heading`, `--doc-accent`, `--doc-tint`, and `--doc-border` on `.document`, including the repeated header and footer. Generated page numbers use the document body text color. Paper and font changes trigger fresh pagination.
 
 **Page break** inserts `<div class="page-break"></div>` in either mode. Block HTML is preserved verbatim as inert, selectable blocks; manual breaks have a labeled divider. Edit custom HTML in Markdown mode. It is never executed inside the visual editor, and the print renderer still sanitizes it. Unsupported Markdown dialect extensions are not guaranteed to round-trip through visual edits; retain a source copy for proprietary formats.
 
@@ -121,10 +121,15 @@ source with a warning. No additional CDN or MathJax runtime is needed.
 
 ## Printing
 
-Enable **Generate page numbers** in Page setup to add centered footers to the PDF.
-The format uses `{page}` for the current page and `{pages}` for the total, such as
-`Page {page} of {pages}`. Numbering is off by default; the checkbox and format are
-saved per document. Keep the browser's own print headers and footers disabled.
+In **Page setup**, enable **Show page header** or **Show page footer** to reveal
+its editor. Each has a **Visual** and **Markdown** switch, the document editor's
+formatting tools, and its own zoom slider. Snippets repeat on each page and use
+the document's Markdown renderer and image library.
+Their rendered height reduces the space available for the document body. Use
+`{page}` and `{pages}` in snippet text for the current page and total. **Generate
+page numbers** adds a separate line below any custom footer and supports the same
+placeholders. These options are off by default and saved per document. Keep the
+browser's own print headers and footers disabled.
 
 Choose A3, A4, A5, Letter, Legal, Tabloid, or numeric custom dimensions in millimetres. Orientation swaps dimensions. Margins apply on every page. Smart pagination measures the rendered DOM and keeps heading chains with actual following content, including the first fragment of a long table or paragraph. Tables use available space on the current page before starting another page and repeat their header. **Minimum rows per fragment** sets how many table data rows or rendered paragraph lines to keep on both sides of a split (1–100, default 3), and is saved per document. Only when a fresh page physically cannot accommodate that constraint is the minimum relaxed. Small tables move intact when possible; rows are never split as arbitrary text.
 
@@ -179,7 +184,7 @@ The sibling `baalintnagy.github.io` project informed the browser-rendered HTML a
 - `src/workspace-layout.js`: preview positioning and sticky-header geometry observers.
 - `src/document-style.js`: document defaults and print rules.
 
-Source style follows the applicable conventions from the sibling PermaFormula repositories:
+Source style follows the engineering conventions recorded in [AGENTS.md](AGENTS.md):
 four-space indentation, a 100-column target, single quotes, LF endings, and braces around
 conditional and loop bodies. YAML uses two spaces. Run `npm run format` for formatting,
 `npm run lint:fix` for supported lint fixes, and `npm run check:style` to verify both.

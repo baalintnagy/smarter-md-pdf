@@ -7,6 +7,7 @@ export default [
         rules: {
             curly: ['error', 'all'],
             'no-unused-vars': ['error', { args: 'none', caughtErrorsIgnorePattern: '^_$' }],
+            'prefer-template': 'error',
         },
     },
 ];

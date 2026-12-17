@@ -264,7 +264,7 @@ export class DocumentLibrary {
                 )) {
                     const prefix = `${paths.get(node.parentId)}/`;
                     for (const [key, blob] of this.assets.blobs) {
-                        assets.set(prefix + key, blob);
+                        assets.set(`${prefix}${key}`, blob);
                     }
                 }
                 await storage.save(snapshot, 0, assets);
@@ -677,7 +677,7 @@ export class DocumentLibrary {
         );
         const link = document.createElement('a');
         link.href = url;
-        link.download = /\.(md|markdown|txt)$/i.test(file.name) ? file.name : file.name + '.md';
+        link.download = /\.(md|markdown|txt)$/i.test(file.name) ? file.name : `${file.name}.md`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }

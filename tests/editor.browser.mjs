@@ -66,7 +66,7 @@ try {
         assert.equal(
             (await page.locator('#markdown').inputValue()).trim(),
             'ABCDEXFGHIJKLM',
-            'Caret and typing at ' + zoom + '%',
+            `Caret and typing at ${zoom}%`,
         );
         assert.equal((await toolbar.boundingBox()).height, toolbarHeight, 'Toolbar stays unscaled');
         assert.equal(
@@ -78,15 +78,22 @@ try {
     await page
         .getByRole('slider', { name: 'Markdown zoom', exact: true })
         .fill(String(positionFromZoom(100, 20, 250)));
-    const beforeEdit =
-        '# Preserve this heading #\n\n' +
-        'An __unchanged__ [reference][product].\n\n' +
-        '*   Keep this list spacing\n*   And this item\n\n' +
-        Array.from({ length: 12 }, (_, index) => `Distant paragraph ${index}.\n\n`).join('');
+    const distantParagraphs = Array.from(
+        { length: 12 },
+        (_, index) => `Distant paragraph ${index}.\n\n`,
+    );
+    const beforeEdit = `# Preserve this heading #
+
+An __unchanged__ [reference][product].
+
+*   Keep this list spacing
+*   And this item
+
+${distantParagraphs.join('')}`;
     const afterEdit =
         '\n\n~~~mermaid\ngraph TD\n    A --> B\n~~~\n\n' +
         '[product]: https://example.com/product "Original title"\n';
-    await setSource(beforeEdit + 'Edit only this paragraph.' + afterEdit);
+    await setSource(`${beforeEdit}Edit only this paragraph.${afterEdit}`);
     const distantHeading = await rich.locator('h1 .markdown-marker').elementHandle();
     const target = rich.locator('p').filter({ hasText: 'Edit only this paragraph.' });
     await target.click();
@@ -94,7 +101,7 @@ try {
     await page.keyboard.type(' Local change');
     assert.equal(
         await page.locator('#markdown').inputValue(),
-        beforeEdit + 'Edit only this paragraph. Local change' + afterEdit,
+        `${beforeEdit}Edit only this paragraph. Local change${afterEdit}`,
         'Typing preserves distant Markdown, reference definitions and code fences exactly',
     );
     assert.ok(
@@ -104,27 +111,27 @@ try {
     await page.keyboard.press('Backspace');
     assert.equal(
         await page.locator('#markdown').inputValue(),
-        beforeEdit + 'Edit only this paragraph. Local chang' + afterEdit,
+        `${beforeEdit}Edit only this paragraph. Local chang${afterEdit}`,
         'Deleting near the caret preserves the rest of a long document',
     );
     await page.keyboard.press('Control+z');
     assert.ok((await page.locator('#markdown').inputValue()).startsWith(beforeEdit));
     assert.ok((await page.locator('#markdown').inputValue()).endsWith(afterEdit));
-    await setSource(beforeEdit + 'Edit only this paragraph.' + afterEdit);
+    await setSource(`${beforeEdit}Edit only this paragraph.${afterEdit}`);
     await target.click();
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
     await page.keyboard.type('New paragraph');
     assert.equal(
         await page.locator('#markdown').inputValue(),
-        beforeEdit + 'Edit only this paragraph.\n\nNew paragraph' + afterEdit,
+        `${beforeEdit}Edit only this paragraph.\n\nNew paragraph${afterEdit}`,
         'Splitting a paragraph preserves distant source',
     );
     await page.keyboard.press('Home');
     await page.keyboard.press('Backspace');
     assert.equal(
         await page.locator('#markdown').inputValue(),
-        beforeEdit + 'Edit only this paragraph.New paragraph' + afterEdit,
+        `${beforeEdit}Edit only this paragraph.New paragraph${afterEdit}`,
         'Joining paragraphs preserves distant source',
     );
     await page.locator('#mode-markdown').click();
@@ -195,9 +202,9 @@ try {
     await page.keyboard.press('Control+z');
     await ready();
     const html = '<div class="note">Retain <strong>custom HTML</strong></div>';
-    const manual =
-        '# Before\n\n<div class="page-break"></div>\n\n## After\n\nText after the break.\n\n' +
-        html;
+    const manual = `# Before\n\n<div class="page-break"></div>\n\n## After\n\nText after the break.\n\n${
+        html
+    }`;
     await setSource(manual);
     assert.equal(await rich.locator('.manual-page-break').count(), 1);
     assert.equal(await rich.locator('.preserved-html').count(), 2);

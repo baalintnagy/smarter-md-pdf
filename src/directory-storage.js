@@ -266,20 +266,18 @@ export class DirectoryStorage {
                     return [paths.get(node.id), { css, template, settings }];
                 }),
         );
-        writes.set(
-            METADATA,
-            JSON.stringify(
-                {
-                    version: 1,
-                    rootName: snapshot.rootName,
-                    documents,
-                    activePath: paths.get(snapshot.activeId),
-                    expanded: snapshot.expanded.map((id) => paths.get(id)).filter(Boolean),
-                },
-                null,
-                4,
-            ) + '\n',
+        const metadata = JSON.stringify(
+            {
+                version: 1,
+                rootName: snapshot.rootName,
+                documents,
+                activePath: paths.get(snapshot.activeId),
+                expanded: snapshot.expanded.map((id) => paths.get(id)).filter(Boolean),
+            },
+            null,
+            4,
         );
+        writes.set(METADATA, `${metadata}\n`);
         try {
             for (const [path, node] of desired) {
                 if (node.kind === 'folder') {

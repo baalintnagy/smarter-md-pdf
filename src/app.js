@@ -17,6 +17,8 @@ import { CSSEditor } from './css-editor.js';
 import './code-editors.css';
 import { initializeColumnSplitter } from './column-splitter.js';
 import { DocumentLibrary } from './document-library.js';
+import { initializeSnippetEditors } from './snippet-editor.js';
+import { stagePageSnippets } from './page-snippets.js';
 
 const $ = (id) => document.getElementById(id);
 const frame = $('preview');
@@ -104,24 +106,26 @@ async function render() {
         const options = pageSettings.read();
         doc.getElementById('print-style').textContent =
             `@page { size:${options.width}mm ${options.height}mm; margin:0; }`;
-        const { fragment, missingImages } = renderer.render(
-            $('markdown').value,
-            doc,
-            documentLibrary?.imageAssets() || library.assets,
-        );
+        const assets = documentLibrary?.imageAssets() || library.assets;
+        const { fragment, missingImages } = renderer.render($('markdown').value, doc, assets);
         // Measure in the frame, after fonts and local/remote images settle.
         const staging = doc.getElementById('staging');
         staging.style.width = `${options.width - 2 * options.margin}mm`;
         staging.replaceChildren(fragment);
+        const snippets = stagePageSnippets(staging, renderer, assets, options);
         const extensionWarnings = await renderPrintExtensions(staging);
         await doc.fonts.ready;
         const failedImages = await waitForImages(staging);
         if (version !== revision) {
             return;
         }
+        for (const snippet of snippets) {
+            snippet.height = snippet.element.offsetHeight;
+            snippet.element.remove();
+        }
         const content = doc.createDocumentFragment();
         content.append(...staging.childNodes);
-        const result = new Paginator(doc).paginate(content, options);
+        const result = new Paginator(doc).paginate(content, options, snippets);
         if (options.scaleMode === 'auto') {
             $('min-scale').value = result.scaleRange.minScale;
             $('max-scale').value = result.scaleRange.maxScale;
@@ -136,9 +140,13 @@ async function render() {
         updateZoom();
         $('page-count').textContent = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
         const warnings = [...result.warnings, ...extensionWarnings];
-        if (missingImages || failedImages) {
+        const unavailableImages = snippets.reduce(
+            (total, snippet) => total + snippet.missingImages,
+            missingImages + failedImages,
+        );
+        if (unavailableImages) {
             warnings.push(
-                `${missingImages + failedImages} image(s) unavailable. Import matching image files or check their URLs.`,
+                `${unavailableImages} image(s) unavailable. Import matching image files or check their URLs.`,
             );
         }
         status(
@@ -236,9 +244,7 @@ $('css-template').addEventListener('change', () => {
 $('css').addEventListener('input', () => {
     $('css-template').value = 'custom';
 });
-const editor = new EditorController({
-    source: $('markdown'),
-    root: $('visual-editor'),
+const editorOptions = {
     onChange: schedule,
     onUpload: async (file) => {
         if (!file.type.startsWith('image/') || /svg/i.test(file.type)) {
@@ -250,7 +256,13 @@ const editor = new EditorController({
     },
     resolveImage: (url) =>
         resolveEditorImage(url, documentLibrary?.imageAssets() || library.assets),
+};
+const editor = new EditorController({
+    source: $('markdown'),
+    root: $('visual-editor'),
+    ...editorOptions,
 });
+const restoreSnippetEditors = initializeSnippetEditors(document, editorOptions);
 const captureDocument = () => ({
     source: $('markdown').value,
     css: $('css').value,
@@ -282,6 +294,7 @@ documentLibrary = new DocumentLibrary({
             ? file.template
             : 'custom';
         pageSettings.restore(file.settings);
+        restoreSnippetEditors();
         $('filename').textContent = file.name;
         $('filename').title = file.name;
         const importedIndex = library.documents.findIndex((item) => item.id === file.id);

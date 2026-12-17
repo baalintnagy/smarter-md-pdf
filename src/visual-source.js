@@ -20,7 +20,8 @@ export function preserveVisualSource(source, previous, next, { parse, blocks, se
         : blocks.filter((item) => item.type !== 'definition')) {
         const from = block.position.start.offset;
         const to = block.position.end.offset;
-        const parsed = parse(source.slice(from, to) + (references ? '\n\n' + references : ''));
+        const referenceSuffix = references ? `\n\n${references}` : '';
+        const parsed = parse(`${source.slice(from, to)}${referenceSuffix}`);
         if (!parsed) {
             return serialize(next);
         }
@@ -98,7 +99,7 @@ export function preserveVisualSource(source, previous, next, { parse, blocks, se
     const after = source.slice(to);
     const leading = content && before.trim() && !/\n\s*\n$/.test(before) ? '\n\n' : '';
     const trailing = content && after.trim() && !/^\n\s*\n/.test(after) ? '\n\n' : '';
-    const result = before + leading + content + trailing + after;
+    const result = `${before}${leading}${content}${trailing}${after}`;
     const delta = result.length - source.length;
     const nodeDelta = next.childCount - previous.childCount;
     mappings.set(next, {

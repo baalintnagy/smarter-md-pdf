@@ -71,8 +71,9 @@ try {
         for (const nested of [false, true]) {
             const section = `<h${level}>Heading ${level}</h${level}><div></div><p>${paragraph}</p>`;
             await source(
-                '<div class="filler">Earlier text</div>\n\n' +
-                    (nested ? `<section><p>Introduction.</p>${section}</section>` : section),
+                `<div class="filler">Earlier text</div>\n\n${
+                    nested ? `<section><p>Introduction.</p>${section}</section>` : section
+                }`,
             );
             const sheets = await preview.locator('.sheet').evaluateAll((items) =>
                 items.map((sheet) => ({
@@ -92,10 +93,9 @@ try {
             );
             assert.equal(
                 sheets.map((sheet) => sheet.text).join(''),
-                'Earlier text' +
-                    (nested ? 'Introduction.' : '') +
-                    `Heading ${level}` +
-                    'Following paragraph content. '.repeat(160),
+                `Earlier text${
+                    nested ? 'Introduction.' : ''
+                }Heading ${level}${'Following paragraph content. '.repeat(160)}`,
                 'All text survives once and in order',
             );
         }
@@ -105,7 +105,7 @@ try {
         const filename = new URL(route.request().url()).pathname.split('/').at(-1);
         await route.fulfill({
             contentType: 'text/javascript',
-            body: await readFile(new URL('../src/' + filename, import.meta.url), 'utf8'),
+            body: await readFile(new URL(`../src/${filename}`, import.meta.url), 'utf8'),
         });
     });
     const checkFragments = async (minimum, smart = true, count = 14) =>

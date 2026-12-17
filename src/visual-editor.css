@@ -39,15 +39,15 @@
 .table-controls button:disabled {
     cursor: default;
 }
-#visual-editor {
+:is(#visual-editor, .snippet-visual) {
     border: 1px solid var(--border);
     border-radius: 7px;
-    min-height: 560px;
+    min-height: var(--visual-panel-min-height, 560px);
     max-height: max(760px, 75vh);
     overflow: auto;
     background: var(--visual-editor-bg);
 }
-#visual-editor .milkdown {
+:is(#visual-editor, .snippet-visual) .milkdown {
     --crepe-color-background: var(--visual-editor-bg);
     --crepe-color-on-background: var(--text);
     --crepe-color-surface: var(--input);
@@ -70,22 +70,22 @@
         background-color 800ms ease,
         color 800ms ease;
 }
-#visual-editor .milkdown .ProseMirror {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror {
     padding: 24px 30px;
-    min-height: 520px;
+    min-height: var(--visual-content-min-height, 520px);
     overflow-wrap: anywhere;
 }
-#visual-editor .milkdown .ProseMirror h1 {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h1 {
     font-size: 27px;
     letter-spacing: -0.8px;
 }
-#visual-editor .milkdown .ProseMirror h2 {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h2 {
     font-size: 21px;
 }
-#visual-editor .milkdown .ProseMirror h3 {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h3 {
     font-size: 17px;
 }
-#visual-editor .markdown-marker {
+:is(#visual-editor, .snippet-visual) .markdown-marker {
     color: var(--syntax-keyword);
     font: inherit;
     font-weight: 400;
@@ -93,78 +93,80 @@
     user-select: none;
     -webkit-user-select: none;
 }
-#visual-editor .markdown-marker.code-fence {
+:is(#visual-editor, .snippet-visual) .markdown-marker.code-fence {
     display: block;
     font: 12px/1.8 var(--editor-font);
     white-space: pre-wrap;
 }
-#visual-editor .label-wrapper:has(.label.bullet),
-#visual-editor .label-wrapper:has(.label.ordered) {
+:is(#visual-editor, .snippet-visual) .label-wrapper:has(.label.bullet),
+:is(#visual-editor, .snippet-visual) .label-wrapper:has(.label.ordered) {
     display: none;
 }
-#visual-editor .milkdown .ProseMirror {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror {
     font-family: var(--editor-font);
     font-variant-ligatures: none;
     color: var(--text);
     transition: color 800ms ease;
 }
-#visual-editor .milkdown .cm-editor {
+:is(#visual-editor, .snippet-visual) .milkdown .cm-editor {
     font-family: var(--editor-font);
     background: var(--editor-bg);
     color: var(--text);
 }
-#visual-editor .milkdown .cm-gutters {
+:is(#visual-editor, .snippet-visual) .milkdown .cm-gutters {
     background: var(--soft);
     color: var(--muted);
     border-color: var(--border);
 }
-#visual-editor .milkdown .cm-content {
+:is(#visual-editor, .snippet-visual) .milkdown .cm-content {
     caret-color: var(--text);
 }
-#visual-editor .milkdown :focus-visible {
+:is(#visual-editor, .snippet-visual) .milkdown :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
-#visual-editor .milkdown .ProseMirror:focus-visible {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror:focus-visible {
     outline: none;
 }
-#visual-editor .milkdown .milkdown-top-bar {
+:is(#visual-editor, .snippet-visual) .milkdown .milkdown-top-bar {
     padding: 3px;
     min-height: 36px;
 }
-#visual-editor .milkdown .top-bar-item,
-#visual-editor .milkdown .milkdown-toolbar .toolbar-item {
+:is(#visual-editor, .snippet-visual) .milkdown .top-bar-item,
+:is(#visual-editor, .snippet-visual) .milkdown .milkdown-toolbar .toolbar-item {
     width: 28px;
     height: 28px;
     margin: 2px;
     padding: 4px;
 }
-#visual-editor .milkdown .top-bar-item svg,
-#visual-editor .milkdown .milkdown-toolbar .toolbar-item svg {
+:is(#visual-editor, .snippet-visual) .milkdown .top-bar-item svg,
+:is(#visual-editor, .snippet-visual) .milkdown .milkdown-toolbar .toolbar-item svg {
     width: 18px;
     height: 18px;
 }
-#visual-editor .milkdown .top-bar-divider,
-#visual-editor .milkdown .milkdown-toolbar .divider {
+:is(#visual-editor, .snippet-visual) .milkdown .top-bar-divider,
+:is(#visual-editor, .snippet-visual) .milkdown .milkdown-toolbar .divider {
     height: 20px;
     margin: 4px;
 }
-#visual-editor .milkdown .top-bar-heading-selector {
+:is(#visual-editor, .snippet-visual) .milkdown .top-bar-heading-selector {
     padding: 2px;
 }
-#visual-editor .milkdown .top-bar-heading-button {
+:is(#visual-editor, .snippet-visual) .milkdown .top-bar-heading-button {
     height: 28px;
     padding: 3px 6px;
 }
-#visual-editor .milkdown .top-bar-heading-label {
+:is(#visual-editor, .snippet-visual) .milkdown .top-bar-heading-label {
     min-width: 64px;
     font-size: 11px;
 }
-#visual-editor .milkdown button,
-#visual-editor .milkdown :is(.top-bar-item, .toolbar-item, .top-bar-heading-button) {
+:is(#visual-editor, .snippet-visual) .milkdown button,
+:is(#visual-editor, .snippet-visual)
+    .milkdown
+    :is(.top-bar-item, .toolbar-item, .top-bar-heading-button) {
     background: transparent;
 }
-#visual-editor
+:is(#visual-editor, .snippet-visual)
     .milkdown
     :is(.top-bar-item, .toolbar-item, .top-bar-heading-button):not(:disabled):is(
         :hover,
@@ -173,11 +175,11 @@
     color: var(--hover-text);
     box-shadow: var(--control-hover-shadow);
 }
-#visual-editor .milkdown :is(.top-bar-item, .toolbar-item).active {
+:is(#visual-editor, .snippet-visual) .milkdown :is(.top-bar-item, .toolbar-item).active {
     color: var(--accent);
     outline: 1px solid var(--accent);
 }
-#visual-editor .preserved-html {
+:is(#visual-editor, .snippet-visual) .preserved-html {
     white-space: pre-wrap;
     font:
         10px/1.7 Consolas,
@@ -189,7 +191,7 @@
     border-radius: 5px;
     color: var(--muted);
 }
-#visual-editor .manual-page-break {
+:is(#visual-editor, .snippet-visual) .manual-page-break {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -203,37 +205,42 @@
         'Segoe UI',
         sans-serif;
 }
-#visual-editor .manual-page-break::before,
-#visual-editor .manual-page-break::after {
+:is(#visual-editor, .snippet-visual) .manual-page-break::before,
+:is(#visual-editor, .snippet-visual) .manual-page-break::after {
     content: '';
     flex: 1;
     border-top: 1px dashed var(--border);
 }
 @media (max-width: 740px) {
-    #visual-editor .milkdown .ProseMirror {
+    :is(#visual-editor, .snippet-visual) .milkdown .ProseMirror {
         padding: 20px 24px;
     }
 }
 
 /* Keep browser and ProseMirror caret coordinates in the same untransformed space. */
-#visual-editor .milkdown .ProseMirror {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror {
     font-size: calc(14px * var(--markdown-content-zoom, 1));
 }
-#visual-editor .milkdown .ProseMirror h1 {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h1 {
     font-size: calc(27px * var(--markdown-content-zoom, 1));
 }
-#visual-editor .milkdown .ProseMirror h2 {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h2 {
     font-size: calc(21px * var(--markdown-content-zoom, 1));
 }
-#visual-editor .milkdown .ProseMirror h3 {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h3 {
     font-size: calc(17px * var(--markdown-content-zoom, 1));
 }
-#visual-editor .milkdown .ProseMirror h4,
-#visual-editor .milkdown .ProseMirror h5,
-#visual-editor .milkdown .ProseMirror h6 {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h4,
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h5,
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror h6 {
     font-size: 1em;
 }
-#visual-editor .milkdown .ProseMirror .cm-editor,
-#visual-editor .markdown-marker.code-fence {
+:is(#visual-editor, .snippet-visual) .milkdown .ProseMirror .cm-editor,
+:is(#visual-editor, .snippet-visual) .markdown-marker.code-fence {
     font-size: calc(12px * var(--markdown-content-zoom, 1));
+}
+
+.snippet-visual {
+    --visual-panel-min-height: 200px;
+    --visual-content-min-height: 200px;
 }

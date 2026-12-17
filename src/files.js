@@ -18,7 +18,7 @@ export class FileLibrary {
             if (/\.(md|markdown|txt)$/i.test(file.name)) {
                 documents.push({ name: file.name, source: await file.text() });
             } else if (file.type.startsWith('image/') && !/svg/i.test(file.type)) {
-                const path = prefix + (file.webkitRelativePath || file.name);
+                const path = `${prefix}${file.webkitRelativePath || file.name}`;
                 const previous = this.assets.get(path);
                 if (previous) {
                     URL.revokeObjectURL(previous);

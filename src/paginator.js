@@ -2,6 +2,7 @@ import { ContentSplitter } from './content-splitter.js';
 import { heading, manualBreak, empty } from './layout-nodes.js';
 import { automaticScaleRange, readableFloor } from './scaling.js';
 import { DEFAULT_PAGE_NUMBER_FORMAT, formatPageNumber } from './page-numbers.js';
+import { appendPageSnippet } from './page-snippets.js';
 
 const MM = 96 / 25.4;
 const scalable = (node) =>
@@ -15,10 +16,24 @@ export class Paginator {
         this.splitter = new ContentSplitter(document);
     }
 
-    paginate(fragment, settings) {
+    paginate(fragment, settings, snippets = []) {
         const doc = this.document;
         const root = doc.getElementById('pages');
         root.replaceChildren();
+        const [headerMargin, footerMargin] = ['header', 'footer'].map((region) => {
+            const snippet = snippets.find((item) => item.region === region);
+            const minimum = region === 'footer' && settings.pageNumbers ? 12 : 0;
+            return Math.max(
+                settings.margin,
+                snippet ? snippet.edge + snippet.height / MM + 2 : minimum,
+            );
+        });
+        const bodyHeight = settings.height - headerMargin - footerMargin;
+        if (bodyHeight < 10) {
+            throw new Error(
+                'Shorten the header or footer to leave at least 10 mm for the document.',
+            );
+        }
         const queue = [...fragment.childNodes];
         const probe = doc.createElement('div');
         probe.className = 'document';
@@ -38,8 +53,7 @@ export class Paginator {
         probe.replaceChildren();
         probe.remove();
         const width = (settings.width - 2 * settings.margin) * MM;
-        const footerSpace = settings.pageNumbers ? Math.max(0, 12 - settings.margin) : 0;
-        const height = (settings.height - 2 * settings.margin - footerSpace) * MM;
+        const height = bodyHeight * MM;
         const base = range.maxScale / 100;
         const pages = [];
         const warnings = new Set();
@@ -53,7 +67,8 @@ export class Paginator {
             sheet.style.height = `${settings.height}mm`;
             const body = doc.createElement('div');
             body.className = 'page-body';
-            body.style.left = body.style.top = `${settings.margin}mm`;
+            body.style.left = `${settings.margin}mm`;
+            body.style.top = `${headerMargin}mm`;
             const content = doc.createElement('div');
             content.className = 'document';
             content.style.width = `${width / base}px`;
@@ -322,10 +337,21 @@ export class Paginator {
         if (pages.length > 1 && !pages.at(-1).content.childNodes.length) {
             pages.pop().slot.remove();
         }
+        const pageNumberInk = settings.pageNumbers
+            ? doc.defaultView.getComputedStyle(pages[0].content).color
+            : '';
         pages.forEach((item, index) => {
+            for (const snippet of snippets) {
+                if (!appendPageSnippet(item.sheet, snippet, index + 1, pages.length)) {
+                    warnings.add(
+                        `A page ${snippet.region} overflows. Shorten it or adjust its CSS.`,
+                    );
+                }
+            }
             if (settings.pageNumbers) {
                 const number = doc.createElement('div');
                 number.className = 'page-number';
+                number.style.setProperty('--page-number-ink', pageNumberInk);
                 number.textContent = formatPageNumber(
                     settings.pageNumberFormat ?? DEFAULT_PAGE_NUMBER_FORMAT,
                     index + 1,

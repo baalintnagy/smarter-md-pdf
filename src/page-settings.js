@@ -1,6 +1,12 @@
 import { PRESETS, validateSettings } from './settings.js';
 import { DEFAULT_PAGE_NUMBER_FORMAT } from './page-numbers.js';
 
+const OPTIONAL_TEXT_FIELDS = [
+    ['page-header', 'page-header-text', ''],
+    ['page-footer', 'page-footer-text', ''],
+    ['page-numbers', 'page-number-format', DEFAULT_PAGE_NUMBER_FORMAT],
+];
+
 const SAVED_FIELDS = [
     'preset',
     'orientation',
@@ -12,13 +18,18 @@ const SAVED_FIELDS = [
     'smart',
     'scale-mode',
     'table-min-rows',
-    'page-numbers',
-    'page-number-format',
+    ...OPTIONAL_TEXT_FIELDS.flatMap(([toggle, input]) => [toggle, input]),
 ];
 
 /** Bind page controls without coupling them to rendering or document storage. */
 export function createPageSettings(document) {
     const $ = (id) => document.getElementById(id);
+    const syncTextFields = () => {
+        for (const [toggle, input] of OPTIONAL_TEXT_FIELDS) {
+            $(input).disabled = !$(toggle).checked;
+        }
+    };
+
     function read() {
         const scaleMode = $('scale-mode').value;
         return validateSettings({
@@ -30,6 +41,8 @@ export function createPageSettings(document) {
             scaleMode,
             smart: $('smart').checked,
             minTableRows: $('table-min-rows').valueAsNumber,
+            pageHeader: $('page-header').checked ? $('page-header-text').value : '',
+            pageFooter: $('page-footer').checked ? $('page-footer-text').value : '',
             pageNumbers: $('page-numbers').checked,
             pageNumberFormat: $('page-number-format').value,
         });
@@ -37,9 +50,10 @@ export function createPageSettings(document) {
 
     function restore(settings) {
         $('table-min-rows').value = settings?.['table-min-rows'] ?? 3;
-        $('page-numbers').checked = settings?.['page-numbers'] ?? false;
-        $('page-number-format').value =
-            settings?.['page-number-format'] ?? DEFAULT_PAGE_NUMBER_FORMAT;
+        for (const [toggle, input, defaultText] of OPTIONAL_TEXT_FIELDS) {
+            $(toggle).checked = false;
+            $(input).value = defaultText;
+        }
         for (const [id, value] of Object.entries(settings || {})) {
             if (SAVED_FIELDS.includes(id)) {
                 if ($(id).type === 'checkbox') {
@@ -49,7 +63,7 @@ export function createPageSettings(document) {
                 }
             }
         }
-        $('page-number-format').disabled = !$('page-numbers').checked;
+        syncTextFields();
     }
 
     function initialize(schedule) {
@@ -62,13 +76,10 @@ export function createPageSettings(document) {
             'smart',
             'scale-mode',
             'table-min-rows',
-            'page-numbers',
-            'page-number-format',
+            ...OPTIONAL_TEXT_FIELDS.flatMap(([toggle, input]) => [toggle, input]),
         ]) {
             $(id).addEventListener('input', () => {
-                if (id === 'page-numbers') {
-                    $('page-number-format').disabled = !$('page-numbers').checked;
-                }
+                syncTextFields();
                 if (['width', 'height'].includes(id)) {
                     $('preset').value = 'Custom';
                 }

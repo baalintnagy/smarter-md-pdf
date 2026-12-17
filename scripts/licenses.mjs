@@ -36,5 +36,5 @@ for (const [path, entry] of Object.entries(lock.packages)) {
         `${metadata.name} ${metadata.version}\nLicense: ${metadata.license || 'See package source'}\n${contents.join('\n\n') || metadata.repository?.url || ''}`,
     );
 }
-await writeFile('dist/THIRD-PARTY-NOTICES.txt', notices.join('\n\n' + '='.repeat(72) + '\n\n'));
+await writeFile('dist/THIRD-PARTY-NOTICES.txt', notices.join(`\n\n${'='.repeat(72)}\n\n`));
 console.log('Third-party license notices included in dist/.');

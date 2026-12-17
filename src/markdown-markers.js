@@ -49,10 +49,10 @@ export const markdownMarkers = $prose(() => {
                     owner = node;
                     origin = pos;
                     if (node.type.name === 'heading') {
-                        marker(pos + 1, '#'.repeat(node.attrs.level) + ' ');
+                        marker(pos + 1, `${'#'.repeat(node.attrs.level)} `);
                     }
                     if (node.type.name === 'code_block') {
-                        marker(pos, '```' + (node.attrs.language || ''), -1, true);
+                        marker(pos, `\`\`\`${node.attrs.language || ''}`, -1, true);
                         marker(pos + node.nodeSize, '```', 1, true);
                     }
                     if (node.type.name === 'hr') {

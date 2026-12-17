@@ -423,6 +423,9 @@ select {
     margin-top: 6px;
     min-width: 0;
 }
+.snippet-editor {
+    margin-bottom: 12px;
+}
 .small-tag {
     font-size: 10px;
     color: var(--muted);
@@ -724,7 +727,7 @@ iframe {
     border-color: var(--accent);
     background: transparent;
 }
-.panel > .zoom-control {
+:is(.panel, .snippet-editor) > .zoom-control {
     margin: 0 0 12px;
     border-radius: 5px;
 }

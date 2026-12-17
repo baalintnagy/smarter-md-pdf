@@ -32,7 +32,7 @@ export class HighlightedSource {
     sync() {
         if (this.last !== this.textarea.value) {
             this.last = this.textarea.value;
-            this.layer.innerHTML = highlightCode(this.last, this.language) + '\n';
+            this.layer.innerHTML = `${highlightCode(this.last, this.language)}\n`;
         }
         this.layer.parentElement.hidden = this.textarea.hidden;
         this.scroll();

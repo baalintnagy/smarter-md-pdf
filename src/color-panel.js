@@ -72,11 +72,10 @@ export function openColorPanel(picker, apply) {
             1,
             1,
         ).data;
-        value.value =
-            '#' +
-            Array.from(channels.slice(0, 3), (channel) =>
-                channel.toString(16).padStart(2, '0'),
-            ).join('');
+        const hexChannels = Array.from(channels.slice(0, 3), (channel) =>
+            channel.toString(16).padStart(2, '0'),
+        );
+        value.value = `#${hexChannels.join('')}`;
         picker.value = value.value;
     };
     draw();

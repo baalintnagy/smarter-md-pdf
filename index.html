@@ -567,9 +567,100 @@
                         </div>
                         <div class="divider"></div>
                         <div class="toggle-row">
+                            <label for="page-header"><strong>Show page header</strong></label
+                            ><input
+                                id="page-header"
+                                type="checkbox"
+                                role="switch"
+                                aria-controls="header-editor"
+                            />
+                        </div>
+                        <section
+                            id="header-editor"
+                            class="snippet-editor"
+                            aria-label="Page header editor"
+                            hidden
+                        >
+                            <div class="editor-modes" role="group" aria-label="Header editing mode">
+                                <button id="header-mode-visual" type="button" aria-pressed="true">
+                                    Visual
+                                </button>
+                                <button
+                                    id="header-mode-markdown"
+                                    type="button"
+                                    aria-pressed="false"
+                                >
+                                    Markdown
+                                </button>
+                            </div>
+                            <p id="header-editor-message" class="help" role="status"></p>
+                            <div
+                                id="header-visual"
+                                class="snippet-visual"
+                                aria-label="Visual header editor"
+                            ></div>
+                            <textarea
+                                id="page-header-text"
+                                rows="8"
+                                spellcheck="false"
+                                aria-label="Header Markdown source"
+                                aria-describedby="page-text-help"
+                                disabled
+                                hidden
+                            ></textarea>
+                        </section>
+                        <div class="toggle-row">
+                            <label for="page-footer"><strong>Show page footer</strong></label
+                            ><input
+                                id="page-footer"
+                                type="checkbox"
+                                role="switch"
+                                aria-controls="footer-editor"
+                            />
+                        </div>
+                        <section
+                            id="footer-editor"
+                            class="snippet-editor"
+                            aria-label="Page footer editor"
+                            hidden
+                        >
+                            <div class="editor-modes" role="group" aria-label="Footer editing mode">
+                                <button id="footer-mode-visual" type="button" aria-pressed="true">
+                                    Visual
+                                </button>
+                                <button
+                                    id="footer-mode-markdown"
+                                    type="button"
+                                    aria-pressed="false"
+                                >
+                                    Markdown
+                                </button>
+                            </div>
+                            <p id="footer-editor-message" class="help" role="status"></p>
+                            <div
+                                id="footer-visual"
+                                class="snippet-visual"
+                                aria-label="Visual footer editor"
+                            ></div>
+                            <textarea
+                                id="page-footer-text"
+                                rows="8"
+                                spellcheck="false"
+                                aria-label="Footer Markdown source"
+                                aria-describedby="page-text-help"
+                                disabled
+                                hidden
+                            ></textarea>
+                        </section>
+                        <p id="page-text-help" class="help">
+                            Header and footer Markdown repeats on every page. Use {page} for the
+                            current page and {pages} for the total.
+                        </p>
+                        <div class="divider" role="separator"></div>
+                        <div class="toggle-row">
                             <label for="page-numbers"
                                 ><strong>Generate page numbers</strong
-                                ><span>Add a footer to each printed page.</span></label
+                                ><span>Add page numbers below the document content.</span></label
                             ><input id="page-numbers" type="checkbox" role="switch" />
                         </div>
                         <label for="page-number-format">Page number format</label>

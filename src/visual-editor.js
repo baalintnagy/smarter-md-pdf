@@ -102,7 +102,7 @@ export class VisualEditor {
         this.crepe.editor
             .config((ctx) => {
                 const generate = ctx.get(headingIdGenerator.key);
-                ctx.set(headingIdGenerator.key, (node) => 'md-content-' + generate(node));
+                ctx.set(headingIdGenerator.key, (node) => `md-content-${generate(node)}`);
             })
             .use(rawHTML)
             .use(visualMath)

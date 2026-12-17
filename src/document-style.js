@@ -31,7 +31,13 @@ body { background:transparent; }
 .document .hljs-keyword,.document .hljs-selector-tag,.document .hljs-title { color:var(--doc-heading,#181818); font-weight:600; }
 .document .hljs-string,.document .hljs-number,.document .hljs-attribute,.document .hljs-selector-class,.document .hljs-literal { color:var(--doc-accent,#555555); }
 .document .hljs-comment { color:var(--doc-accent,#777777); font-style:italic; }
-.page-number { position:absolute; bottom:6mm; left:0; width:100%; text-align:center; color:#999999; font:8pt 'Segoe UI',sans-serif; }
+.page-header,.page-footer { text-align:center; font:9pt/1.35 'Segoe UI',sans-serif; }
+.sheet > .page-header,.sheet > .page-footer { position:absolute; inset-inline:0; margin-inline:auto; }
+:is(.page-header,.page-footer) :is(p,ul,ol,pre,blockquote,table,.diagram,.math-display) { margin-block:4pt; }
+:is(.page-header,.page-footer) :is(h1,h2,h3,h4,h5,h6) { font-size:11pt; letter-spacing:normal; margin-block:4pt; }
+:is(.page-header,.page-footer) > :first-child { margin-top:0; }
+:is(.page-header,.page-footer) > :last-child { margin-bottom:0; }
+.page-number { position:absolute; bottom:6mm; left:0; width:100%; text-align:center; color:var(--page-number-ink, #333333); font:8pt 'Segoe UI',sans-serif; }
 .page-caption { text-align:center; font:10px/22px 'Segoe UI',sans-serif; color:#78879c; }
 @media print {
  html,body { background:white; width:auto!important; }

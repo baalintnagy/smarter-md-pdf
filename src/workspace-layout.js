@@ -21,7 +21,7 @@ export function initializeWorkspaceLayout(document, window) {
     new ResizeObserver(([entry]) => {
         document.documentElement.style.setProperty(
             '--header-height',
-            entry.target.getBoundingClientRect().height + 'px',
+            `${entry.target.getBoundingClientRect().height}px`,
         );
     }).observe(document.querySelector('.app-header'));
 }

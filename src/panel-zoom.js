@@ -15,52 +15,61 @@ function control(label, value, onChange, min = 5, max = 300) {
     const output = document.createElement('output');
     const setValue = (zoom) => {
         input.value = String(positionFromZoom(zoom, min, max));
-        output.textContent = Math.round(zoom) + '%';
+        output.textContent = `${Math.round(zoom)}%`;
         input.setAttribute('aria-valuetext', output.textContent);
     };
     setValue(value);
     input.addEventListener('input', () => {
         const zoom = zoomFromPosition(Number(input.value), min, max);
-        output.textContent = zoom + '%';
+        output.textContent = `${zoom}%`;
         input.setAttribute('aria-valuetext', output.textContent);
         onChange(zoom);
     });
     root.append(text, input, output);
     return { root, setValue };
 }
-export function initializePanelZoom(updatePreview) {
-    const visual = document.getElementById('visual-editor');
-    const markdown = document.getElementById('markdown').closest('.code-editor');
-    const editor = document.createElement('div');
+function attachEditorSlider(body, name, scale) {
+    const key = `md-pdf-zoom-${name}`;
+    let value = 100;
+    try {
+        const saved = Number(localStorage.getItem(key));
+        if (Number.isFinite(saved) && saved > 0) {
+            value = Math.min(250, Math.max(20, Math.round(saved)));
+        }
+    } catch {}
+    const apply = (next) => {
+        scale(next / 100);
+        try {
+            localStorage.setItem(key, String(next));
+        } catch {}
+    };
+    const slider = control(`${name} zoom`, value, apply, 20, 250);
+    body.before(slider.root);
+    apply(value);
+}
+
+export function initializeEditorZoom(visual, source, name) {
+    const markdown = source.closest('.code-editor');
+    const editor = visual.ownerDocument.createElement('div');
     editor.className = 'editor-zoom-content';
     visual.before(editor);
     editor.append(visual, markdown);
-    attach(editor, 'Markdown');
-    attach(document.getElementById('css').closest('.code-editor'), 'CSS');
-    function attach(body, name) {
-        const key = 'md-pdf-zoom-' + name;
-        let value = 100;
-        try {
-            const saved = Number(localStorage.getItem(key));
-            if (Number.isFinite(saved) && saved > 0) {
-                value = Math.min(250, Math.max(20, Math.round(saved)));
-            }
-        } catch {}
-        const apply = (next) => {
-            if (name === 'Markdown') {
-                visual.style.setProperty('--markdown-content-zoom', next / 100);
-                markdown.style.zoom = next / 100;
-            } else {
-                body.style.zoom = next / 100;
-            }
-            try {
-                localStorage.setItem(key, String(next));
-            } catch {}
-        };
-        const slider = control(name + ' zoom', value, apply, 20, 250);
-        body.before(slider.root);
-        apply(value);
-    }
+    attachEditorSlider(editor, name, (scale) => {
+        visual.style.setProperty('--markdown-content-zoom', scale);
+        markdown.style.zoom = scale;
+    });
+}
+
+export function initializePanelZoom(updatePreview) {
+    initializeEditorZoom(
+        document.getElementById('visual-editor'),
+        document.getElementById('markdown'),
+        'Markdown',
+    );
+    const css = document.getElementById('css').closest('.code-editor');
+    attachEditorSlider(css, 'CSS', (scale) => {
+        css.style.zoom = scale;
+    });
     const select = document.getElementById('zoom');
     const slider = control('Print preview zoom', 100, (value) => {
         select.value = String(value / 100);

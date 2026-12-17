@@ -13,16 +13,14 @@ const types = {
 export const server = createServer(async (request, response) => {
     try {
         const urlPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-        if (base && !urlPath.startsWith(base + '/')) {
+        if (base && !urlPath.startsWith(`${base}/`)) {
             response.writeHead(404).end('Not found');
             return;
         }
         const pathname = urlPath.slice(base.length);
-        const path = resolve(
-            root,
-            '.' + (pathname.endsWith('/') ? pathname + 'index.html' : pathname),
-        );
-        if (path !== root && !path.startsWith(root + sep)) {
+        const resource = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
+        const path = resolve(root, `.${resource}`);
+        if (path !== root && !path.startsWith(`${root}${sep}`)) {
             response.writeHead(403).end();
             return;
         }

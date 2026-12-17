@@ -71,7 +71,7 @@ export async function renderPrintExtensions(root) {
             document.body.append(container);
             try {
                 const { svg } = await mermaid.render(
-                    'mdOfficeDiagram' + ++diagramId,
+                    `mdOfficeDiagram${++diagramId}`,
                     code.textContent,
                     container,
                 );
@@ -90,9 +90,9 @@ export async function renderPrintExtensions(root) {
                 image.alt = 'Mermaid diagram';
                 image.className = 'mermaid-diagram';
                 // SVG is an inert image, never an active subtree of either document.
-                image.src =
-                    'data:image/svg+xml;charset=utf-8,' +
-                    encodeURIComponent(new XMLSerializer().serializeToString(svgRoot));
+                image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+                    new XMLSerializer().serializeToString(svgRoot),
+                )}`;
                 const figure = root.ownerDocument.createElement('figure');
                 figure.className = 'diagram';
                 figure.append(image);

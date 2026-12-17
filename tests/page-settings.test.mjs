@@ -9,7 +9,9 @@ function controls() {
         getElementById(id) {
             if (!fields.has(id)) {
                 fields.set(id, {
-                    type: ['smart', 'page-numbers'].includes(id) ? 'checkbox' : 'number',
+                    type: ['smart', 'page-numbers', 'page-header', 'page-footer'].includes(id)
+                        ? 'checkbox'
+                        : 'number',
                     value: '',
                     checked: false,
                     listeners: {},
@@ -83,4 +85,35 @@ test('automatic scale ignores manual bounds while manual scale validates them', 
     assert.equal(settings.read().minScale, 90);
     field('scale-mode').value = 'manual';
     assert.throws(() => settings.read(), /scale range/);
+});
+
+test('header and footer text is saved independently and reset for older documents', () => {
+    const { settings, field } = controls();
+    for (const [id, value] of Object.entries({
+        width: 210,
+        height: 297,
+        margin: 0,
+        'table-min-rows': 3,
+    })) {
+        field(id).valueAsNumber = value;
+    }
+    field('scale-mode').value = 'auto';
+    const saved = {
+        'page-header': true,
+        'page-header-text': '**Report {page}**  \nInternal',
+        'page-footer': false,
+        'page-footer-text': 'Internal',
+    };
+    settings.restore(saved);
+    assert.equal(settings.read().pageHeader, saved['page-header-text']);
+    assert.equal(settings.read().pageFooter, '');
+    assert.equal(field('page-header-text').disabled, false);
+    assert.equal(field('page-footer-text').disabled, true);
+    for (const [id, value] of Object.entries(saved)) {
+        assert.equal(settings.capture()[id], value);
+    }
+    settings.restore({});
+    assert.equal(settings.read().pageHeader, '');
+    assert.equal(field('page-header-text').value, '');
+    assert.equal(field('page-footer-text').value, '');
 });

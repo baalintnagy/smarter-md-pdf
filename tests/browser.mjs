@@ -30,15 +30,13 @@ try {
     await mkdir('test-results', { recursive: true });
     await page.screenshot({ path: 'test-results/studio.png', fullPage: true });
     await source(
-        '# Report\n\n' +
-            Array.from(
-                { length: 85 },
-                (_, i) =>
-                    `Paragraph ${i}: ` +
-                    'Meaningful text with **emphasis** and a [link](https://example.com). '.repeat(
-                        8,
-                    ),
-            ).join('\n\n'),
+        `# Report\n\n${Array.from(
+            { length: 85 },
+            (_, i) =>
+                `Paragraph ${i}: ${'Meaningful text with **emphasis** and a [link](https://example.com). '.repeat(
+                    8,
+                )}`,
+        ).join('\n\n')}`,
     );
     assert.ok((await preview.locator('.sheet').count()) > 3);
     const zoomSlider = page.getByRole('slider', { name: 'Print preview zoom', exact: true });
@@ -76,22 +74,22 @@ try {
                 ).length,
         );
     assert.equal(overflows, 0);
-    await source('# Long paragraph\n\n' + 'Alpha **bold** and *italic* words. '.repeat(1500));
+    await source(`# Long paragraph\n\n${'Alpha **bold** and *italic* words. '.repeat(1500)}`);
     allText = (await preview.locator('.sheet .document').allTextContents()).join('');
     assert.equal((allText.match(/Alpha/g) || []).length, 1500);
     assert.ok((await preview.locator('strong').count()) > 1);
     await source(
-        '| Name | Value |\n|---|---|\n' +
-            Array.from({ length: 140 }, (_, i) => `| Row ${i} | ${'data '.repeat(12)} |`).join(
-                '\n',
-            ),
+        `| Name | Value |\n|---|---|\n${Array.from(
+            { length: 140 },
+            (_, i) => `| Row ${i} | ${'data '.repeat(12)} |`,
+        ).join('\n')}`,
     );
     assert.equal(await preview.locator('tbody tr').count(), 140);
     assert.ok((await preview.locator('thead').count()) > 1);
     await source(
-        '<div>Before nested content<p>' +
-            'Nested text. '.repeat(1800) +
-            '</p>After nested content<p>Final nested content</p></div>',
+        `<div>Before nested content<p>${'Nested text. '.repeat(
+            1800,
+        )}</p>After nested content<p>Final nested content</p></div>`,
     );
     allText = (await preview.locator('.sheet .document').allTextContents()).join('');
     assert.ok(
@@ -183,8 +181,10 @@ try {
         .fill('.document .filler { height:900px; } .document li { min-height:32px; }');
     await ready();
     await source(
-        '<div class="filler">Earlier sections</div>\n\n### Later additions\n\n' +
-            Array.from({ length: 5 }, (_, i) => `- Addition ${i + 1}`).join('\n'),
+        `<div class="filler">Earlier sections</div>\n\n### Later additions\n\n${Array.from(
+            { length: 5 },
+            (_, i) => `- Addition ${i + 1}`,
+        ).join('\n')}`,
     );
     assert.equal(await preview.locator('.sheet').count(), 2);
     assert.equal(
@@ -212,8 +212,10 @@ try {
         .fill('.document .filler { height:550px; } .document li { min-height:70px; }');
     await ready();
     await source(
-        '<div class="filler">Earlier sections</div>\n\n### Long sequence\n\n' +
-            Array.from({ length: 23 }, (_, i) => `${i + 7}. Entry ${i}`).join('\n'),
+        `<div class="filler">Earlier sections</div>\n\n### Long sequence\n\n${Array.from(
+            { length: 23 },
+            (_, i) => `${i + 7}. Entry ${i}`,
+        ).join('\n')}`,
     );
     const listFragments = await preview.locator('.sheet ol').evaluateAll((lists) =>
         lists.map((list) => ({
@@ -243,15 +245,14 @@ try {
         .getByRole('textbox', { name: 'Document CSS', exact: true })
         .fill('.document .filler { height: 470px; } .document tr { height: 70px; }');
     await ready();
-    const acceptanceTable =
-        '| ID | Check | Result |\n|---|---|---|\n' +
-        Array.from(
-            { length: 17 },
-            (_, i) => `| A${String(i + 1).padStart(2, '0')} | Check ${i + 1} | Result ${i + 1} |`,
-        ).join('\n');
+    const acceptanceTable = `| ID | Check | Result |\n|---|---|---|\n${Array.from(
+        { length: 17 },
+        (_, i) => `| A${String(i + 1).padStart(2, '0')} | Check ${i + 1} | Result ${i + 1} |`,
+    ).join('\n')}`;
     await source(
-        '<div class="filler">Earlier chapter</div>\n\n## 11. Acceptance criteria\n\n' +
-            acceptanceTable,
+        `<div class="filler">Earlier chapter</div>\n\n## 11. Acceptance criteria\n\n${
+            acceptanceTable
+        }`,
     );
     assert.ok(
         await preview.locator('.sheet').first().locator('h2').count(),
@@ -448,14 +449,53 @@ try {
         );
     }
     // Print the same iframe DOM in an isolated browser tab for an actual PDF smoke test.
+    await page.locator('#margin').fill('0');
+    const headerEditor = page.getByRole('region', { name: 'Page header editor' });
+    const footerEditor = page.getByRole('region', { name: 'Page footer editor' });
+    assert.equal(await headerEditor.isVisible(), false);
+    assert.equal(await footerEditor.isVisible(), false);
+    await page.locator('#page-header').check();
+    await headerEditor.getByRole('button', { name: 'Markdown' }).click();
+    await page.locator('#page-header-text').fill('**Report {page}**\n\nDistribution');
+    const headerZoom = headerEditor.getByRole('slider', { name: 'Header zoom' });
+    await headerZoom.fill('750');
+    const headerScale = await page
+        .locator('#page-header-text')
+        .evaluate((source) => source.closest('.code-editor').style.zoom);
+    assert.ok(Number(headerScale) > 1);
+    await headerEditor.getByRole('button', { name: 'Visual' }).click();
+    assert.equal(
+        await page
+            .locator('#header-visual')
+            .evaluate((visual) => visual.style.getPropertyValue('--markdown-content-zoom')),
+        headerScale,
+    );
+    const snippetVisual = headerEditor.locator('.ProseMirror');
+    await snippetVisual.getByText('Distribution', { exact: true }).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' copy');
+    await headerEditor.getByRole('button', { name: 'Markdown' }).click();
+    assert.match(await page.locator('#page-header-text').inputValue(), /Distribution copy/);
+    await page.locator('#page-footer').check();
+    assert.equal(
+        await footerEditor
+            .getByRole('slider', { name: 'Footer zoom' })
+            .getAttribute('aria-valuetext'),
+        '100%',
+    );
+    await footerEditor.getByRole('button', { name: 'Markdown' }).click();
+    await page
+        .locator('#page-footer-text')
+        .fill(
+            '*Internal* · {pages} pages\n\n[Project](https://example.com) · $x^2$\n\n<script>bad()</script>',
+        );
     await page.locator('#page-numbers').check();
     await page.locator('#page-number-format').fill('Page {page} of {pages}');
     await source(
-        '# Print test\n\n' +
-            Array.from(
-                { length: 60 },
-                (_, i) => `Print paragraph ${i}: ` + 'Content preservation matters. '.repeat(25),
-            ).join('\n\n'),
+        `# Print test\n\n${Array.from(
+            { length: 60 },
+            (_, i) => `Print paragraph ${i}: ${'Content preservation matters. '.repeat(25)}`,
+        ).join('\n\n')}`,
     );
     const frame = page.frames().find((item) => item !== page.mainFrame());
     const expectedPages = await preview.locator('.sheet').count();
@@ -472,6 +512,25 @@ try {
     await printPage.setContent(await frame.content());
     await printPage.emulateMedia({ media: 'print' });
     assert.deepEqual(
+        await printPage.locator('.sheet > .page-header:visible strong').allTextContents(),
+        Array.from({ length: expectedPages }, (_, index) => `Report ${index + 1}`),
+    );
+    assert.deepEqual(
+        await printPage.locator('.sheet > .page-header:visible p:last-child').allTextContents(),
+        Array(expectedPages).fill('Distribution copy'),
+    );
+    assert.deepEqual(
+        await printPage.locator('.sheet > .page-footer:visible p:first-child').allTextContents(),
+        Array(expectedPages).fill(`Internal · ${expectedPages} pages`),
+    );
+    assert.equal(await printPage.locator('.page-footer em').count(), expectedPages);
+    assert.equal(await printPage.locator('.page-footer .katex').count(), expectedPages);
+    assert.equal(
+        await printPage.locator('.page-footer a[href="https://example.com"]').count(),
+        expectedPages,
+    );
+    assert.equal(await printPage.locator('.page-footer script').count(), 0);
+    assert.deepEqual(
         await printPage.locator('.sheet > .page-number:visible').allTextContents(),
         expectedFooters,
         'Printed pages include the same numbered footers as the preview',
@@ -481,12 +540,20 @@ try {
         await printPage.locator('.sheet').evaluateAll((sheets) =>
             sheets.every((sheet) => {
                 const bounds = sheet.getBoundingClientRect();
-                const footer = sheet.querySelector('.page-number').getBoundingClientRect();
+                const header = sheet.querySelector('.page-header').getBoundingClientRect();
+                const footer = sheet.querySelector('.page-footer').getBoundingClientRect();
+                const number = sheet.querySelector('.page-number').getBoundingClientRect();
                 const content = sheet.querySelector('.document').getBoundingClientRect();
-                return footer.top >= content.bottom && footer.bottom < bounds.bottom;
+                return (
+                    header.top > bounds.top &&
+                    header.bottom <= content.top &&
+                    content.bottom <= footer.top &&
+                    footer.bottom <= number.top &&
+                    number.bottom < bounds.bottom
+                );
             }),
         ),
-        'Printed footers sit below document content and inside each paper sheet',
+        'Printed headers, body text, footers, and page numbers fit without overlap',
     );
     await printPage.pdf({
         path: 'test-results/print.pdf',
@@ -504,9 +571,10 @@ try {
     await printPage.close();
     const originalTitle = await page.title();
     const originalFrameTitle = await frame.title();
-    const pdfName =
-        (await page.locator('#filename').textContent()).replace(/\.(md|markdown|txt|pdf)$/i, '') +
-        '.pdf';
+    const pdfName = `${(await page.locator('#filename').textContent()).replace(
+        /\.(md|markdown|txt|pdf)$/i,
+        '',
+    )}.pdf`;
     await frame.evaluate(() => {
         window.print = () => {
             window.printRequested = true;
@@ -519,6 +587,20 @@ try {
     await frame.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     assert.equal(await page.title(), originalTitle);
     assert.equal(await frame.title(), originalFrameTitle);
+    await page.locator('#page-header-text').fill('Extra header paragraph.\n\n'.repeat(100));
+    await page
+        .getByText('Shorten the header or footer to leave at least 10 mm for the document.')
+        .waitFor();
+    assert.ok(await page.locator('#print').isDisabled());
+    await page.locator('#page-header').uncheck();
+    await ready();
+    assert.equal(await headerEditor.isVisible(), false);
+    assert.equal(await footerEditor.isVisible(), true);
+    assert.equal(await preview.locator('.sheet > .page-header').count(), 0);
+    assert.equal(
+        await preview.locator('.sheet > .page-footer').count(),
+        await preview.locator('.sheet').count(),
+    );
     assert.deepEqual(errors, []);
     console.log(
         'Browser checks passed: pagination, content preservation, table headers, manual breaks, sanitation, validation, CSS, theme, imports, images, document switching, mobile, PDF page count and dimensions, print action.',

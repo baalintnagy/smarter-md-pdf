@@ -211,7 +211,7 @@ try {
     await cssZoom.fill('800');
     await page
         .getByRole('textbox', { name: 'Document CSS', exact: true })
-        .fill('/* Scroll test */\n'.repeat(50) + '.document { color: #123456; }');
+        .fill(`${'/* Scroll test */\n'.repeat(50)}.document { color: #123456; }`);
     await page.locator('.css-code-editor .cm-scroller').evaluate((node) => {
         node.scrollTop = node.scrollHeight;
         node.dispatchEvent(new Event('scroll'));
@@ -230,6 +230,14 @@ try {
         .evaluate((node) => Number(getComputedStyle(node).zoom));
     assert.ok(htmlScale > 1);
     assert.equal(await pageContent(), originalPages);
+    const paletteSample = '# Heading\n\nBody text with a [link](https://example.com).';
+    await page.locator('#markdown').fill(paletteSample);
+    for (const region of ['header', 'footer']) {
+        await page.locator(`#page-${region}`).check();
+        await page.locator(`#${region}-mode-markdown`).click();
+        await page.locator(`#page-${region}-text`).fill(paletteSample);
+    }
+    await page.locator('#page-numbers').check();
     for (const [id, background] of [
         ['grayscale', 'rgb(255, 255, 255)'],
         ['editorial', 'rgb(255, 255, 255)'],
@@ -292,6 +300,23 @@ try {
             background,
         );
         await page.emulateMedia({ media: 'print' });
+        const colors = await preview
+            .locator('.sheet')
+            .first()
+            .evaluate((sheet) => {
+                const color = (selector) => getComputedStyle(sheet.querySelector(selector)).color;
+                const palette = (selector) =>
+                    ['', ' h1', ' a'].map((suffix) => color(`${selector}${suffix}`));
+                return {
+                    body: palette('.page-body .document'),
+                    header: palette('.page-header'),
+                    footer: palette('.page-footer'),
+                    number: color('.page-number'),
+                };
+            });
+        assert.deepEqual(colors.header, colors.body, `${id} header colors`);
+        assert.deepEqual(colors.footer, colors.body, `${id} footer colors`);
+        assert.equal(colors.number, colors.body[0], `${id} page number color`);
         assert.equal(
             await preview
                 .locator('.sheet')
@@ -320,6 +345,10 @@ try {
             }
         }
     }
+    for (const region of ['header', 'footer']) {
+        await page.locator(`#page-${region}`).uncheck();
+    }
+    await page.locator('#page-numbers').uncheck();
     await page.getByRole('textbox', { name: 'Document CSS', exact: true }).fill('');
     await page.waitForFunction(
         () =>

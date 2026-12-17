@@ -2,19 +2,22 @@ import { PAGE_BREAK } from './raw-html.js';
 
 /** Coordinates editing modes while the textarea remains the canonical Markdown source. */
 export class EditorController {
-    constructor({ source, root, onChange, onUpload, resolveImage }) {
+    constructor({ source, root, onChange, onUpload, resolveImage, prefix = '' }) {
         this.source = source;
         this.root = root;
         this.onChange = onChange;
         this.onUpload = onUpload;
         this.resolveImage = resolveImage;
         this.mode = 'visual';
+        const control = (id) => root.ownerDocument.getElementById(`${prefix}${id}`);
         this.buttons = {
-            visual: document.getElementById('mode-visual'),
-            markdown: document.getElementById('mode-markdown'),
+            visual: control('mode-visual'),
+            markdown: control('mode-markdown'),
         };
-        this.message = document.getElementById('editor-message');
-        this.tableControls = document.getElementById('table-controls');
+        this.message = control('editor-message');
+        this.tableControls = control('table-controls');
+        this.editingLabel = control('editing-label');
+        this.pageBreak = control('insert-page-break');
         for (const [mode, button] of Object.entries(this.buttons)) {
             button.addEventListener('click', () => this.setMode(mode));
         }
@@ -25,12 +28,8 @@ export class EditorController {
                 this.editor?.tableCommand(button.dataset.tableCommand);
             }
         });
-        document
-            .getElementById('insert-page-break')
-            .addEventListener('mousedown', (event) => event.preventDefault());
-        document
-            .getElementById('insert-page-break')
-            .addEventListener('click', () => this.insertPageBreak());
+        this.pageBreak?.addEventListener('mousedown', (event) => event.preventDefault());
+        this.pageBreak?.addEventListener('click', () => this.insertPageBreak());
         this.setMode('visual');
     }
 
@@ -85,12 +84,15 @@ export class EditorController {
         this.source.hidden = mode !== 'markdown';
         this.root.hidden = mode !== 'visual';
         this.tableControls.hidden = true;
-        document.getElementById('editing-label').textContent =
-            mode === 'visual' ? 'VISUAL EDITOR' : 'MARKDOWN';
+        if (this.editingLabel) {
+            this.editingLabel.textContent = mode === 'visual' ? 'VISUAL EDITOR' : 'MARKDOWN';
+        }
         this.message.textContent =
             mode === 'visual'
                 ? 'Loading visual editor…'
-                : 'Markdown source · HTML and manual page breaks are preserved.';
+                : this.pageBreak
+                  ? 'Markdown source · HTML and manual page breaks are preserved.'
+                  : '';
         if (mode === 'markdown') {
             return;
         }

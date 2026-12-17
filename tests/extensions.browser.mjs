@@ -57,7 +57,7 @@ try {
         '# Equations and diagrams\n\nInline $E = mc^2$ and \\(a^2+b^2=c^2\\).\n\n$$\n\\Gamma(z) = \\int_0^\\infty t^{z-1}e^{-t}\\,dt\n$$\n\n\\[\n\\frac{1}{2} + \\sqrt{x}\n\\]\n\n## Flow\n\n```mermaid\nflowchart LR\nA[Write] --> B[Preview] --> C[Print PDF]\n```\n\n## Sequence\n\n```mermaid\nsequenceDiagram\nAlice->>Bob: Hello\nBob-->>Alice: Hi\n```\n\nCode stays literal: `$x^2$`.\n\n```tex\n$x^2$\n```';
     const asciiSource =
         '\n\nInline AsciiMath @{sqrt({x^2 + y^2})}, comparison @{x < y}, and quoted text @{"units"}.\n\n```asciimath\nsum_(n=1)^oo 1/n^2 = pi^2/6\n```\n\nLiteral AsciiMath: `@{sqrt(x)}`. Escaped marker: \\@{sqrt(x)}. Unclosed marker: @{missing\n\n```text\n@{sqrt(x)}\n```';
-    await page.locator('#markdown').fill(source + asciiSource);
+    await page.locator('#markdown').fill(`${source}${asciiSource}`);
     await page.waitForFunction(
         () => !document.getElementById('print').disabled,
         {},
